@@ -103,7 +103,7 @@ def rq3_project(T):
         star = "$^{*}$" if (m["ci_lo"] > 0 or m["ci_hi"] < 0) else ""
         adj += [r"\multicolumn{3}{c}{" + f(m["class_effect_poly"], 3, True) + star + "}"]
     body = r"""\begin{table*}[t]
-\caption{RQ3: MAP of Mono-fix and Poly-fix test bugs per project (both folds, seed-averaged; AP@10 for LocAgent) and Cliff's $\delta$ of Poly-fix against Mono-fix ($^{*}$: Holm-adjusted Mann--Whitney $p<0.05$). LocAgent and SweRank cannot be run on the Java projects (--); their pooled values cover the three Python projects. The last row is the adjusted class effect of Section~\ref{sec:analysis} ($^{*}$: 95\% CI excludes 0).}
+\caption{RQ3: MAP of Mono-fix and Poly-fix test bugs per project (both folds, seed-averaged; AP@10 for LocAgent) and Cliff's $\delta$ of Poly-fix against Mono-fix ($^{*}$: Holm-adjusted Mann--Whitney $p<0.05$). $\delta$ is rank-based and AP has many zeros, so $\delta$ and the MAP difference can differ in sign (BM25 in elasticsearch and liquibase). LocAgent and SweRank cannot be run on the Java projects (--); their pooled values cover the three Python projects. The last row is the adjusted class effect of Section~\ref{sec:analysis} ($^{*}$: 95\% CI excludes 0).}
 \label{tab:rq3}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -327,7 +327,7 @@ def sensitivity(T):
     conds = [("primary", "Main analysis"), ("P_behavioural", "Poly-fix: behaviour-bearing only"),
              ("P_test_only", "Poly-fix: test-asset only"), ("S1_no_tests", "R1 ground truth without tests"),
              ("S2_headline", "R2 data-format grain"), ("S2_strict", "R2 strict grain"),
-             ("S3_universe_T", "R3 text universe T"), ("S4_untangled", "R4 merge commits removed"),
+             ("S3_universe_T", "R3 all text files as candidates"), ("S4_untangled", "R4 merge commits removed"),
              ("S5_fold1", "R5 fold 1 only"), ("S5_fold2", "R5 fold 2 only"),
              ("S6_removed", "R6 filter-excluded bugs only")]
     rows = []
@@ -348,7 +348,7 @@ def sensitivity(T):
             cells.append(f(r["interaction_poly"], 3, True) + ("$^{*}$" if (r["ci_lo"] > 0 or r["ci_hi"] < 0) else ""))
         rows.append(" & ".join(cells) + r" \\")
     body = r"""\begin{table*}[t]
-\caption{Robustness: RQ3 class effect and RQ4 interaction by Poly-fix sub-type and under each condition R1--R6 (AP; AP@10 for LocAgent; LocAgent and SweRank on the Python projects). $^{*}$: 95\% CI excludes 0. R6 uses the bugs BeetleBox removed because their report names a fixed file, scored by models trained on the primary-anchored bugs.}
+\caption{Robustness: RQ3 class effect and RQ4 interaction by Poly-fix sub-type and under each condition R1--R6 (AP; AP@10 for LocAgent; LocAgent and SweRank on the Python projects). $^{*}$: 95\% CI excludes 0. R6 uses the bugs BeetleBox removed because their report names a fixed file, scored by models trained on the primary-anchored bugs. Control: BM25 restricted to parseable files against FLIM-strict.}
 \label{tab:sens}
 \footnotesize
 \setlength{\tabcolsep}{3pt}

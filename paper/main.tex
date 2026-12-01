@@ -1,5 +1,8 @@
 \documentclass[a4paper,fleqn]{cas-dc}
-\usepackage{lmodern}          % vector Latin Modern instead of bitmap (Type 3) T1 fonts
+% Latin Modern for the sans-serif text only (vector instead of bitmap EC fonts).
+% Do not load lmodern: it replaces the STIX math fonts the class sets up, and
+% minus, plus-minus and other symbols then print as wrong glyphs.
+\renewcommand{\sfdefault}{lmss}
 \input{glyphtounicode}\pdfgentounicode=1   % searchable "fi" ligatures
 
 \usepackage[authoryear]{natbib}
@@ -33,15 +36,16 @@
 \newlabel{S-app:tangling}{{S4}{}{}{}{}}
 \newlabel{S-app:runs}{{S5}{}{}{}{}}
 \newlabel{S-tab:rq3models}{{S5}{}{}{}{}}
+\newlabel{S-tab:rq4project}{{S6}{}{}{}{}}
 \begin{document}
 \let\WriteBookmarks\relax
 \def\floatpagepagefraction{1}
 \def\textpagefraction{.001}
 
-\shorttitle{Mono-fix or Poly-fix? Bug fixes beyond the main language}
+\shorttitle{Mono-fix or Poly-fix? Bug localization beyond single-language benchmarks}
 \shortauthors{Rao and Chimalakonda}
 
-\title[]{Mono-fix or Poly-fix? Bug Fixes Beyond the Main Language and Their Effect on Bug Localization}
+\title[]{Mono-fix or Poly-fix? An Empirical Study of Bug Localization Beyond Single-Language Benchmarks}
 
 \author[1]{A Eashaan Rao}[orcid=https://orcid.org/0000-0001-8499-7538]
 \cormark[1]
@@ -62,25 +66,29 @@
 %% ABSTRACT
 %% ===================================================================
 \begin{abstract}
-Bug localization ranks a project's files by how likely each is to need a
-change for a bug report. Most of its benchmarks and many of its techniques
-assume that a fix changes source files of the project's main language. We call
-a fix \emph{Mono-fix} if the files it changes belong to one language and
-\emph{Poly-fix} if they belong to several, such as a Java class and a YAML
-file. Among 3{,}594 bugs from six Java and Python projects of BeetleBox,
-selected to contain both kinds, 8.2--27.4\% of the fixes are Poly-fix,
-depending on which files count, and about two-fifths of the files these fixes
-change cannot be read by a Java or Python parser. We evaluate five techniques
-on time-ordered splits: BM25 and BLAZE read every file; FLIM and, on the
-Python projects, the agent LocAgent and the ranker SweRank see only the files
-their parser accepts. These three localize Poly-fix bugs worse than Mono-fix
-bugs (adjusted drops in average precision of 0.13--0.17); for BM25 and BLAZE
-the drop is smaller and not significant. The three lead BM25 on Mono-fix bugs
-but not on Poly-fix bugs; on mean reciprocal rank they lead on both. Given every text
-file, SweRank's Poly-fix penalty falls from 0.17 to 0.04, through the
-non-Python files. Scored as a source-only benchmark would score them, FLIM and
-SweRank lead BM25 by 0.02 and 0.07 mean average precision, against 0.00 and
-0.04 when every bug with a counted fix file is scored.
+Bug localization techniques are usually evaluated with only the source files
+of a project's main language as ground truth. Many fixes also change
+configuration, schema, build and test files, or files in other languages,
+which many techniques cannot read. We study how often this happens and how
+well current techniques localize such bugs. We call a fix \emph{Mono-fix} if
+its files belong to one language and \emph{Poly-fix} if they belong to
+several, and classify the fixes of 4{,}995 bugs from six Java and Python
+BeetleBox projects, selected to contain both classes. Of the 3{,}594 fixes
+that change a main-language file, between 8\% and 27\% are Poly-fix,
+depending on which files count, over half only through test assets; a Java or
+Python parser cannot read about two-fifths of their files. We evaluate BM25,
+BLAZE, FLIM, LocAgent and SweRank on held-out bugs split in time order, the
+last two on Python projects only. FLIM, LocAgent and SweRank localize
+Poly-fix bugs clearly worse than Mono-fix bugs, whereas the drop for BM25 and
+BLAZE is smaller and not significant. With every changed file as ground
+truth, the lead of the three over BM25 on Mono-fix bugs is not detectable on
+Poly-fix bugs, and first-hit metrics such as mean reciprocal rank do not
+reveal this; without test files, LocAgent and SweRank hold a clear lead.
+Reading the files is not enough: BLAZE and FLIM with a text fallback rank
+them below BM25, while in an exploratory analysis giving SweRank every text
+file removes about three quarters of its penalty. The techniques we evaluated
+do not yet locate the files of Poly-fix bugs reliably, and benchmarks that
+score only one language's source files hide this limitation.
 \end{abstract}
 
 \begin{keywords}
@@ -97,31 +105,28 @@ Empirical Study \sep Mining Software Repositories
 %% ===================================================================
 \section{Introduction}\label{sec:intro}
 
-Bug localization takes a bug report and returns a ranked list of the files of a
-project, ordered by how likely each file is to need a change
-\citep{zhou2012should,lee2018bench4bl}. Information-retrieval-based (IR-based)
-techniques compute this ranking from the text of the report and the content of
-the files. They range from classical lexical retrieval
-\citep{robertson2009probabilistic,zhou2012should} to learned rankers that use
-pre-trained code models \citep{liang2022modeling,chakraborty2025blaze} and,
-most recently, to techniques built on large language models (LLMs): agents
-that search a repository with tools
-\citep{yang2024sweagent,xia2024agentless,chen2025locagent} and rankers that
-reorder the code an embedding model retrieves \citep{reddy2025swerank}.
+\emph{What does a bug localization benchmark measure when it scores only Java
+files?} Bug localization takes a bug report and returns a ranked list of the
+files of a project, ordered by how likely each file is to need a change
+\citep{zhou2012should,lee2018bench4bl}. Its benchmarks usually score only
+source files of the project's main language, which we call its
+\emph{primary language}; Bench4BL, for example, indexes
+and scores Java files only \citep{lee2018bench4bl}. Real fixes are not always
+contained in that set. In localstack, the fix for issue~8030
+(``CreateMultipartUpload should return InitiateMultipartUploadResult
+element'') changes three Python files and
+\texttt{localstack/aws/spec-patches.json}, a JSON patch to the AWS API
+specification that the serializer reads. In the six projects we study,
+between 8\% and 27\% of the fixes that change a primary-language file also
+change at least one file outside it, depending on which files count. In
+airflow and dolphinscheduler, almost all of these files are configuration or
+schema files that the software reads.
 
-The evaluation of these techniques rests on an assumption that is rarely
-stated: that the files a fix changes are source files of the project's main
-language. Standard benchmarks are built this way; Bench4BL indexes and scores
-Java files only \citep{lee2018bench4bl}. Real fixes are not always contained
-in that set. In localstack, the fix for issue~8030 (``CreateMultipartUpload
-should return InitiateMultipartUploadResult element'') changes three Python
-files and \texttt{localstack/aws/spec-patches.json}, a JSON patch to the AWS
-API specification that the serializer reads. The dataset-quality literature
-has asked which changed files should count as ground truth, but its concern is
-the opposite case, files that a fix changes without being buggy
-\citep{kochhar2014potential}; whether the files a fix changes can lie outside
-the main language has, to our knowledge, not been examined for file-level bug
-localization.
+The dataset-quality literature has asked which changed files should count as
+ground truth, but its concern is files that a fix changes without being buggy
+\citep{kochhar2014potential,herzig2013impact}. How often fixes cross languages,
+and what such fixes do to the measured performance of file-level bug
+localization, has received little attention.
 
 When a fix crosses file types, two different things can go wrong for a
 localization technique. A technique that parses source code into a structured
@@ -132,51 +137,69 @@ differ from the source files the technique was trained on. We call the first
 a limit of \emph{reach} and the second a limit of \emph{representation}.
 Ranking metrics reported over a whole benchmark do not separate them.
 
-The distinction matters for how the field reads its own progress. Classical
+Classical
 retrieval treats every file as a bag of tokens and can process any text file.
 The techniques that cannot are those that need a parser to represent a
-file---we call them \emph{parser-dependent}---and their use of parsed
+file (we call them \emph{parser-dependent}) and their use of parsed
 structure is one of the things that distinguishes them from classical
 baselines. If parser-dependent techniques
 lose ground on fixes that cross file types, part of their reported advantage
 over classical retrieval may hold only on the portion of the task they can
-read. This paper studies that question. The unit of
+read. The unit of
 analysis is the fix, classified from the files of the fix commit
 (Section~\ref{sec:definitions}). We ask five research questions:
 
-\begin{description}[leftmargin=0pt,itemsep=2pt]
-\item[RQ1 (Prevalence).] What proportion of fixes are Poly-fix, and to which
-  file types do the additional files belong?
-\item[RQ2 (Reach).] How much of each Poly-fix fix can each technique
-  represent at all?
-\item[RQ3 (Performance by fix type).] How does each technique's localization
-  performance differ between Mono-fix and Poly-fix bugs of the same project?
-\item[RQ4 (Classical baseline).] On Poly-fix bugs, does classical retrieval
-  match or exceed the techniques that depend on a parser?
-\item[RQ5 (Reach or representation).] When a parser-dependent technique is
+\begin{description}[leftmargin=0pt,itemsep=2pt,style=unboxed]
+\item[RQ1 (Prevalence).] \emph{What proportion of fixes are Poly-fix, and to which
+  file types do the additional files belong?}
+\item[RQ2 (Reach).] \emph{How much of each Poly-fix fix can each technique
+  represent at all?}
+\item[RQ3 (Performance by fix class).] \emph{How does each technique's localization
+  performance differ between Mono-fix and Poly-fix bugs of the same project?}
+\item[RQ4 (Classical baseline).] \emph{On Poly-fix bugs, does classical retrieval
+  match or exceed the techniques that depend on a parser?}
+\item[RQ5 (Reach or representation, exploratory).] \emph{When a parser-dependent technique is
   given the files it cannot represent, does its Poly-fix penalty shrink, and
-  which of the added files cause the change?
+  which of the added files cause the change?}
 \end{description}
 
+\begin{tcolorbox}[title=Core argument]
+Benchmarks that score only source files of the primary language measure
+parser-dependent techniques on the part of a fix they can read. In our
+projects, FLIM leads BM25 by 0.059 AP on \mono bugs and trails it slightly on
+\poly bugs. SweRank leads by 0.113 on \mono bugs, and its pooled lead is not
+detectable on \poly bugs. Both results hold when every changed file counts as
+ground truth; without test files, FLIM's \poly lead is small and not
+significant, whereas SweRank, which leaves test files out of its index,
+holds a clear lead. On MRR, both lead in both
+classes.
+\end{tcolorbox}
+
 \noindent Part of any Poly-fix penalty follows by construction: a technique
-that cannot see a fixed file cannot rank it. What does not follow by construction is what
-this paper measures: how often fixes contain such files, whether the
-techniques that can see them rank them well, how large the penalty is next to
-the advantage parser-dependent techniques show elsewhere, and which metrics
-reveal it. The contributions are:
-\begin{itemize}[itemsep=1pt]
-\item a classification of bug fixes by the languages of the files they change
-  (Mono-fix / Poly-fix), with explicit rules for which files count, applied to
-  3{,}594 bugs, and the prevalence it yields under each rule (RQ1);
-\item a per-file account of which fixed files each technique can read, which
-  separates a technique that cannot see a file from one that sees it but ranks
-  it poorly (RQ2, RQ3, RQ5);
-\item a comparison of five techniques that differ in what they can read, on a
-  time-ordered split of each project, with every file ranked and one evaluator
-  for all techniques (RQ3, RQ4);
-\item the classification, per-file parse status, score files and scripts
-  \pending{replication package DOI}.
-\end{itemize}
+that cannot see a fixed file cannot rank it. What does not follow by
+construction is what this paper measures: how often fixes contain such files,
+whether the techniques that can see them rank them well, how large the penalty
+is next to the advantage parser-dependent techniques show elsewhere, and which
+metrics reveal it. The paper makes three findings:
+\begin{enumerate}[itemsep=1pt]
+\item Between 8\% and 27\% of primary-anchored fixes in six projects change
+  files outside the primary language, mostly YAML, JSON and XML. A Java or Python
+  parser cannot read about two-fifths of the files these fixes change, and
+  SweRank, which also skips test files, sees under two-fifths of them
+  (RQ1, RQ2).
+\item FLIM, LocAgent and SweRank localize Poly-fix bugs worse than Mono-fix
+  bugs (adjusted AP drops of 0.13 to 0.17), and, pooled over projects, the AP
+  lead they hold over BM25 on Mono-fix bugs is not detectable on Poly-fix bugs.
+  Without test files in the ground truth, LocAgent and SweRank, which leave
+  test files out of their indexes, hold a clear lead and FLIM's is small and
+  not significant; MRR shows a lead in both
+  classes (RQ3, RQ4).
+\item In an exploratory analysis, giving SweRank every text file removes most
+  of its penalty, whereas FLIM-fallback and BLAZE, which already read these
+  files, rank them below BM25 (RQ5).
+\end{enumerate}
+\noindent We release the classification, the per-file parse status, the score
+files and the scripts \pending{replication package DOI}.
 
 \noindent Section~\ref{sec:background} positions the study,
 Section~\ref{sec:design} describes its design, Section~\ref{sec:results} the
@@ -189,13 +212,16 @@ Section~\ref{sec:threats} the threats to validity. The supplementary material
 %% ===================================================================
 \section{Background and Related Work}\label{sec:background}
 
-\subsection{Bug localization techniques}
+\subsection{Bug localization techniques}\label{sec:bl-techniques}
 
 We group techniques by what their architecture can read, the property this
 study varies. \emph{Classical retrieval} scores report and file as bags of
 terms with a lexical model such as VSM or BM25
 \citep{robertson2009probabilistic}; BugLocator added similar-report history
-\citep{zhou2012should}. Any text file can be indexed. \emph{Learned rankers}
+\citep{zhou2012should}. Any text file can be indexed. Depending on a parser
+is not the same as being learned: BLUiR is a classical retrieval model that
+indexes class, method and identifier fields parsed from source files
+\citep{saha2013improving}. \emph{Learned rankers}
 learn a relevance function from past fixes: Ye et al.\ combined lexical,
 history and structure features with learning to rank \citep{ye2014learning},
 and Fejzer et al.\ adapt the feature weights per project
@@ -219,30 +245,41 @@ the report with an embedding model and reorders them with a fine-tuned LLM;
 both stages work on functions parsed from non-test Python files. SweRank+
 extends it to ten languages \citep{reddy2025sweranplus}, but its models and
 code are not public. Recent issue-resolution benchmarks span several
-languages, Multi-SWE-bench seven \citep{zan2025multiswebench} and SWE-PolyBench
+languages, Multi-SWE-bench eight \citep{zan2025multiswebench} and SWE-PolyBench
 four \citep{rashid2025swepolybench}, but their instances are grouped by the
 language of their repository: they are multilingual across repositories, not
-within a fix.
+within a fix. MULocBench \citep{zhang2025mulocbench} adds non-code locations,
+such as configuration and documentation files, to issue localization in 46
+Python projects, but does not classify fixes by their languages or compare
+techniques across such classes within a project.
 
 \subsection{Fixes, ground truth and multi-language software}
+
+In the Cranfield paradigm of retrieval evaluation
+\citep{cleverdon1967cranfield}, which bug localization benchmarks follow, a
+fixed collection, fixed queries and fixed relevance judgments define what a
+system is asked to find. A
+benchmark that indexes and scores only source files of one language therefore
+decides in advance which files can count as relevant, and techniques are
+compared only on the files that remain.
 
 Prior characterisations describe a fix by how much it changes and where:
 Nashid et al.\ classify multi-hunk patches by spatial dispersion and show that
 LLM repair succeeds less often as dispersion grows \citep{nashid2025multihunk},
 and an agent-based localization study extends the Bench4BL ground truth with
 the methods each fix modified \citep{samir2026cognigent}. We classify fixes by
-\emph{composition}---the file types they contain.
+\emph{composition}: their file types.
 
 Work on dataset quality asks
 whether the ground truth is correct: misclassified reports
-\citep{herzig2013its}, tangled fix commits \citep{herzig2013impact} and their
+\citep{herzig2013its}, tangled fix commits \citep{herzig2013impact,herbold2022tangling} and their
 effect on measured performance \citep{kochhar2014potential}. It concerns files
 that should \emph{not} be in the ground truth; we study files that fixes
 contain and that an evaluation may not reach. BLAZE introduced BeetleBox, a
 dataset spanning five languages \citep{chakraborty2025blaze}, but its unit is
 still a fix within a project of one language. xLoc localizes bugs caused by
 interactions between Python and C \citep{yang2024xloc}: a bug caused by a
-language boundary, not a fix that crosses one.
+language boundary, not a fix across one.
 
 Most open-source projects use
 several languages \citep{mayer2015empirical}, multi-language use has been
@@ -267,10 +304,10 @@ scripts have been sorted into a taxonomy of eight categories
 
 Across these lines of work, faults are localized within one kind of artefact
 (configuration, build script, infrastructure code) or within one language per
-repository. To our knowledge, none asks how often the fix for a reported bug
-crosses file types,
-or what that does to file-level localization of the whole fix; this study
-does.
+repository. Prior work also characterises the non-source changes that bug
+fixes contain \citep{zhong2015empirical} and the co-change of build and
+source files \citep{mcintosh2014cochange}. We ask what such fixes do to
+file-level bug localization of the whole fix.
 
 %% ===================================================================
 %% 3 STUDY DESIGN
@@ -306,8 +343,9 @@ XML and SQL, and the \emph{strict} grain only programming languages. A
 secondary file is a \emph{test asset} if it lies under a test path (recorded
 snapshots, expected outputs, test playbooks): changing it changes what the
 tests expect, not what the software does. Every Poly-fix result is reported
-for both sub-types, behaviour-bearing and test-asset-only (Table~\ref{tab:terms}). Parseability is decided by CPython's \texttt{ast} and
-tree-sitter-java; an unparseable file has status \texttt{no\_parser} (another
+for both sub-types, behaviour-bearing and test-asset-only (Table~\ref{tab:terms}). A file is
+\emph{parseable} if the primary-language parser accepts it; parseability is
+decided by CPython's \texttt{ast} and tree-sitter-java; an unparseable file has status \texttt{no\_parser} (another
 language) or \texttt{parse\_error}.
 
 \begin{table}[t]
@@ -319,16 +357,12 @@ language) or \texttt{parse\_error}.
 Term & Meaning \\
 \midrule
 Counted file & Fix file not excluded by a boundary rule \\
-Primary language & Java or Python, the project's main language \\
-Secondary-language file & Counted fix file in any other language \\
+Primary / secondary-language file & Counted fix file in the project's primary (main) language, Java or Python / in any other language \\
 Mono-fix / Poly-fix bug & Counted fix files in one / several languages \\
 Primary-anchored bug & Has a counted primary-language fix file; used in the main comparison \\
-Filter-excluded bug & Report BeetleBox excluded because it names a fixed file; analysed separately \\
 No-primary bug & Has counted fix files, none in the primary language \\
 Behaviour-bearing Poly-fix & At least one secondary file is read by the running or built software \\
 Test-asset-only Poly-fix & All secondary files are test assets \\
-Parseable file & Accepted by the project-language parser \\
-Reachable file & Exists before the fix (not added by it) \\
 Parser-dependent technique & Represents a file only through a parser's output \\
 \bottomrule
 \end{tabular}\end{adjustbox}
@@ -336,9 +370,9 @@ Parser-dependent technique & Represents a file only through a parser's output \\
 
 \subsection{Dataset and project selection}\label{sec:dataset}
 
-We use BeetleBox \citep{chakraborty2025blaze}, the only public
-bug-localization dataset we know of whose ground truth includes files of
-several languages and file types. It has 13 Java and Python projects with at
+We use BeetleBox \citep{chakraborty2025blaze} because its issue-linked fixes
+record changed files of several languages and file types, which our
+classification needs. It has 13 Java and Python projects with at
 least 100 bug reports, enough for a within-project comparison of the two
 classes. Our compute budget for training and evaluating five techniques on
 every project and fold allowed six projects, three per language:
@@ -355,8 +389,8 @@ Java and Python are the languages in which bug localization is most often
 evaluated: the
 standard IR-based benchmarks are Java \citep{lee2018bench4bl,ye2014learning}
 and those for LLM-based localizers Python \citep{jimenez2023swe}. The
-parser-dependent techniques were also built for them---FLIM on Java,
-LocAgent and SweRank on Python---so a failure is not an artefact of our
+parser-dependent techniques were also built for them (FLIM on Java,
+LocAgent and SweRank on Python), so a failure is not an artefact of our
 porting a parser, except for FLIM on Python, whose design is
 language-independent apart from its parser and one feature. LocAgent and
 SweRank depend on models trained on Python only.
@@ -386,6 +420,8 @@ of that language appear in BeetleBox's own ground truth for at least one bug,
 so that the dataset already treats them as localization targets. 48
 primary-anchored bugs are multi-language only through languages that fail
 C1--C3 (e.g.\ plain-text templates) and are left out of the class comparisons.
+A fifth criterion, C5, only decides which languages get their own row in the
+statistics (Supplement~\ref{S-app:design}).
 
 \paragraph{Agreement.} Two annotators, a Master's student and the first
 author, independently classified 50 bugs (178 fix files) from the written
@@ -400,6 +436,9 @@ and on whether 174 of the 178 files count ($\kappa=0.93$; pass criterion
 0.80). The four disagreements were slips by one annotator, who marked
 secondary files as not counted without naming an excluding rule while
 counting them in the bug-level answers; none concerns a primary-language file.
+Agreement of 1.00 on bug labels reflects a mechanical ruleset applied from
+file paths and extensions, not judgement about whether a file belongs to the
+fix.
 Both annotators agreed with the frozen ruleset on every bug, so no rule was
 amended (Supplement~\ref{S-app:design}). The rules were frozen before any
 technique was run, but this round took place in November 2026, after the
@@ -409,14 +448,17 @@ wrote the rules.
 %% -------------------------------------------------------------------
 \subsection{Techniques}\label{sec:techniques}
 
-We evaluate one technique of each kind (Section~\ref{sec:definitions}) and two
+We evaluate one technique of each kind (Section~\ref{sec:bl-techniques}) and two
 parser-dependent techniques built on LLMs, an agent (LocAgent) and a
 retrieve-and-rerank ranker (SweRank) (Table~\ref{tab:techniques}). FLIM and
 BLAZE are re-implemented against their authors' released code, with every
 departure listed in Supplement~\ref{S-app:design}; LocAgent and SweRank are run
 from their released code and models. To avoid an advantage from BeetleBox
 having been built alongside BLAZE, we train BLAZE from the public
-CodeSage-small checkpoint and report it separately.
+CodeSage-small checkpoint and report it separately. BLAZE was designed for
+cross-project training on about 11{,}000 bugs. Here it is fine-tuned within
+each project on 100 to 600 bugs, so its absolute scores are not comparable
+with the published ones (Supplement~\ref{S-app:design}).
 
 \begin{table*}[t]
 \caption{Techniques. ``Reads'' is what the architecture can represent.}
@@ -426,9 +468,9 @@ CodeSage-small checkpoint and report it separately.
 \toprule
 Technique & Kind & Reads & Configuration \\
 \midrule
-BM25 & Classical retrieval & any text file, as tokens & Lucene BM25, $k_1{=}1.2$, $b{=}0.75$; identifiers indexed whole and split; document = path + content \\
+BM25 & Classical retrieval & any text file, as tokens & bm25s, Lucene variant, $k_1{=}1.2$, $b{=}0.75$; identifiers indexed whole and split; document = path + content \\
 BLAZE \citep{chakraborty2025blaze} & Language-agnostic neural & any text file, as chunks & CodeSage-small \citep{zhang2024codesage}, full fine-tuning, residual adapters; dynamic chunking (tree-sitter); NT-Xent loss; $\le$15 epochs \\
-FLIM \citep{liang2022modeling} & Parser-dependent & files the project-language parser accepts (functions; AST fields; import graph) & CodeBERT fine-tuned on (report, function) pairs, $\le$10 epochs; 4 semantic + 18 IR features; adaptive pointwise LTR \citep{fejzer2022tracking} \\
+FLIM \citep{liang2022modeling} & Parser-dependent & files the primary-language parser accepts (functions; AST fields; import graph) & CodeBERT fine-tuned on (report, function) pairs, $\le$10 epochs; 4 semantic + 18 IR features; adaptive pointwise LTR \citep{fejzer2022tracking} \\
 LocAgent \citep{chen2025locagent} & LLM agent over a parsed graph & Python files (graph from \texttt{ast}; BM25 index of non-test \texttt{.py} files) & Released code, unmodified; the paper's fine-tuned Qwen2.5-Coder-7B; default sampling (temperature 1.0) \\
 SweRank \citep{reddy2025swerank} & LLM ranker over parsed functions & functions of non-test Python files & Released code and models; SweRankEmbed-Small retriever (137M), SweRankLLM-Small reranker (7B); top 100 reranked, greedy decoding \\
 \bottomrule
@@ -438,13 +480,15 @@ SweRank \citep{reddy2025swerank} & LLM ranker over parsed functions & functions 
 We do not adapt any technique to secondary languages: the object of study is
 how existing techniques behave, and an adapted technique would be a new one.
 FLIM is parser-dependent by architecture: its semantic features need the
-function list, and 13 of its 18 IR features use parser output. LocAgent
-stands for agents that navigate a parsed code graph, and SweRank, published
-four years after FLIM, for LLM-based rankers over parsed functions; Supplement~\ref{S-app:design} explains why BL-GAN, TRANP-CNN and
+function list, and 13 of its 18 IR features use parser output. LocAgent is
+an instance of an agent that navigates a parsed code graph, and SweRank,
+published four years after FLIM, an instance of an LLM-based ranker over
+parsed functions; Supplement~\ref{S-app:design} explains why BL-GAN, TRANP-CNN and
 Agentless are not run. Neither LLM-based technique can index the Java
 projects: both parse with Python's \texttt{ast} and were trained on Python
-only, and the multilingual SweRank+ is not released. Both therefore run on the
-Python projects, and their absence on Java is itself a feasibility result.
+only, and the multilingual SweRank+ is not released. Neither can be run on
+the Java projects without retraining, so the LLM-based results cover the three
+Python projects only.
 
 %% -------------------------------------------------------------------
 \subsection{Evaluation setup}\label{sec:evaluation}
@@ -456,7 +500,8 @@ landed after the next period started are purged, so no technique learns from a
 fix that did not exist when the bugs it is evaluated on were reported. A
 rolling-origin fold~2 trains on the oldest 60\% and tests on the next 20\%.
 Over both folds, 1{,}399 Mono-fix and Poly-fix test bugs (981 and 418) have at
-least one reachable ground-truth file. LocAgent and SweRank are run on the 790
+least one \emph{reachable} ground-truth file, one that exists before the fix
+rather than being added by it. LocAgent and SweRank are run on the 790
 test bugs of the three Python projects (781 with a reachable ground-truth
 file). The filter-excluded and no-primary bugs of the test periods are scored
 with the models trained on the primary-anchored bugs and never pooled with
@@ -470,9 +515,11 @@ The ground truth is the bug's counted fix files at their pre-fix path, the
 same files that define its class. It is the change set of the fix rather than
 the fault location: a developer acting on a ranking must change every file of
 the fix, and the standard benchmarks also derive their ground truth from the
-changed files \citep{lee2018bench4bl,jimenez2023swe}. Because the change set
-includes test snapshots and expected outputs, we give equal weight to two
-fault-oriented views of every result: the ground truth without test files
+changed files \citep{lee2018bench4bl,jimenez2023swe}. We therefore study the
+retrieval of the files a fix changes, which overlaps with but is not the same
+as fault localization. Because the change set
+includes test snapshots and expected outputs, we report two fault-oriented
+views alongside every RQ3 and RQ4 result: the ground truth without test files
 (robustness condition R1) and the behaviour-bearing Poly-fix bugs.
 
 \paragraph{Views.} Each technique is evaluated in the \emph{all-files} view,
@@ -511,6 +558,14 @@ chunks. None is tuned. The variants, and RQ5 itself, were added after the
 results of RQ3 and RQ4 were known, so RQ5 is exploratory;
 Supplement~\ref{S-app:design} gives the implementation.
 
+\paragraph{Source-only evaluation.} To estimate what a benchmark that indexes
+and scores only source files of the primary language would report, every
+technique is also scored with only parseable files as candidates and only the
+primary-language files of each primary-anchored bug as its ground truth. Its
+lead over BM25 is compared with the lead in the full evaluation, over the
+primary-anchored bugs and over all bugs with a counted fix file
+(Section~\ref{sec:removed}).
+
 \paragraph{Training.} Hyper-parameters come from the authors' code except the
 learning rate, chosen by validation MAP over a small grid around the published
 values (Supplement~\ref{S-app:design}). Each neural technique is run with seed 13
@@ -533,11 +588,9 @@ $n_{\mathrm{cand}}$ the number of candidates and $\ell_{\mathrm{report}}$ the
 log report length. Its class coefficient is the \emph{adjusted class effect}.
 Poly-fix bugs have more ground-truth files partly \emph{because} they contain
 secondary files, so adjusting for $n_{\mathrm{gt}}$ removes part of the effect
-being measured, and the adjusted effect is closer to a direct effect; it is
-smaller than the raw difference for LocAgent and SweRank and similar to it for
-FLIM-strict. Raw MAP, the adjusted effect and a comparison within strata of
-equal $n_{\mathrm{gt}}$ agree in direction for every parser-dependent
-technique. We also compute AP on the primary-language and on the secondary-language
+being measured, and the adjusted effect is closer to a direct effect; we
+therefore also report raw MAP and a comparison within strata of equal
+$n_{\mathrm{gt}}$. We also compute AP on the primary-language and on the secondary-language
 ground-truth files of Poly-fix bugs separately, with the other ground-truth
 files removed from the ranking. For RQ4 every bug is ranked by every
 technique, so the comparison is paired (Wilcoxon signed-rank test,
@@ -549,22 +602,27 @@ RQ4, $d = \mathrm{AP}_{\mathrm{BM25}} - \mathrm{AP}_{X}$, so a positive
 interaction means BM25 gains more over technique $X$ on Poly-fix bugs; in RQ5,
 $d$ is a variant's AP minus the technique's, so a positive interaction means
 the variant helps Poly-fix bugs more. BM25 restricted to parseable files against
-FLIM-strict controls for the smaller candidate set. Models are fitted with
+FLIM-strict is a control: both then rank the same candidates and miss the same
+unparseable ground-truth files. Models are fitted with
 statsmodels \citep{seabold2010statsmodels}; Supplement~\ref{S-app:design} gives
 the fallback models, the stratified and fractional-logit checks.
 
 An interval that includes 0 is not evidence of no effect. Where we describe
-two quantities as matching we test equivalence (two one-sided tests at
-$\pm0.05$ AP), and otherwise call a difference ``smaller and not significant''.
-The margin was set after the main results were known, just below
-FLIM-strict's lead over BM25 on Mono-fix bugs (0.059), so we treat $\pm0.03$
-as the conservative reading, report both, and use a one-sided
-non-inferiority test with margin 0.03 for ``not worse than'' claims. The
+two quantities as matching we test equivalence with two one-sided tests
+(TOST) at a margin of $\pm0.03$ AP; a 90\% confidence interval inside the
+margin corresponds to TOST at the 5\% level, which is why one interval in
+RQ4 is a 90\% interval. We also report a looser margin of $\pm0.05$ as a
+sensitivity reading. It was set after the main results were known, just below
+FLIM-strict's lead over BM25 on Mono-fix bugs (0.059), so where a claim holds
+only at $\pm0.05$ we write that equivalence within $\pm0.03$ is not shown.
+Otherwise we call a difference ``smaller and not significant'', and
+``not worse than'' claims use a one-sided non-inferiority test with margin
+0.03. The
 false-discovery rate is controlled by the Benjamini--Hochberg procedure over
 all class-effect and all interaction tests. We expected Poly-fix prevalence
 above 10\%, the parser-dependent techniques to lose the secondary files by
 construction (criterion C2), and BM25 to rank them without a class-dependent
-loss; these are predictions, not confirmatory hypotheses.
+loss; these are predictions, and the study tests no confirmatory hypothesis.
 
 \paragraph{Result terms.} A negative adjusted class effect is a technique's
 \emph{Poly-fix penalty}. A technique \emph{loses its lead} over BM25 when it
@@ -578,7 +636,8 @@ sees the files ranks them below BM25. Where we explain an observed difference,
 the explanation is post hoc and untested unless stated.
 
 \paragraph{Robustness conditions.} RQ3 and RQ4 are repeated under six
-conditions (Section~\ref{sec:robust}): (R1) ground truth without test files;
+conditions (Section~\ref{sec:robust}): (R1) ground truth without test files
+(candidate lists unchanged);
 (R2) data-format and strict grains; (R3) all text files as candidates; (R4)
 merge commits removed, a partial check for tangled commits; (R5) each fold
 separately and seed variance; (R6) the filter-excluded bugs.
@@ -598,10 +657,10 @@ bugs outside the main comparison and a source-only evaluation.
 Of the 3{,}594 primary-anchored bugs, 985 (27.4\%) are Poly-fix at the broad
 grain, 754 (21.0\%) at the data-format grain and 294 (8.2\%) at the strict
 grain (Table~\ref{tab:dataset}). The broad-grain share ranges from 17.8\%
-(elasticsearch) to 49.7\% (liquibase); over all 4{,}578 bugs with a counted fix
-file it is 21.5\%. Over the 985 Poly-fix bugs, 40.8\% of the counted fix files
-are in a secondary language and therefore cannot be read by the project's
-parser. The additional files are mostly structured data and configuration:
+(elasticsearch) to 49.7\% (liquibase). The 985 Poly-fix bugs make up 21.5\% of
+the 4{,}578 bugs with a counted fix file; the 984 no-primary bugs among these
+are not classified as Mono-fix or Poly-fix. Of the counted fix files of the
+985 Poly-fix bugs, 40.8\% are in a secondary language. The additional files are mostly structured data and configuration:
 YAML occurs in 497 Poly-fix bugs, JSON in 163, XML in 117, Shell in 101 and
 Groovy in 72 (Supplement~\ref{S-app:rq1}).
 
@@ -639,26 +698,29 @@ broad-grain share is 18.5\% (Supplement~\ref{S-app:rq1}).
 
 \begin{tcolorbox}[title=Answer to RQ1]
 Between 8.2\% and 27.4\% of the primary-anchored fixes are \poly, depending on
-which files count: 8.2\% when only other programming languages count, 12.1\%
-when only files the software reads count, 27.4\% when test data and
-configuration count too. The extra files are mostly YAML, JSON and XML, and
+which files count: 8.2\% when only other programming languages count and
+27.4\% when test data and configuration count too. 12.1\% are
+behaviour-bearing, that is, at least one secondary file is read by the running
+or built software. The extra files are mostly YAML, JSON and XML, and
 over half of the broad-grain \poly bugs are \poly only through test assets.
 The projects were selected to contain both classes, so these shares are
-upper values for the dataset (Section~\ref{sec:threats}).
+upper values (Section~\ref{sec:threats}).
 \end{tcolorbox}
 
 \subsection{RQ2: Reach of each technique}\label{sec:rq2}
 
 BM25 and BLAZE represent every text file. FLIM can represent a file only if
-the project-language parser accepts it, LocAgent only if it is a Python file,
+the primary-language parser accepts it, LocAgent only if it is a Python file,
 and SweRank only if it is a Python file outside test paths that contains a
-function (Table~\ref{tab:feas}). In the fold-1 test sets, Poly-fix fixes
-change more files than Mono-fix fixes (4.4 against 2.3 on average) and more
-often add a new file (34.7\% against 8.7\% of bugs); 62.8\% of the reachable
-ground-truth files of Poly-fix bugs are parseable, against 99.9\% for Mono-fix
-bugs. Through their primary-language files, 98.1\% of Poly-fix bugs still
+function (Table~\ref{tab:feas}). On the Python projects LocAgent therefore
+reaches exactly the parseable files. In the fold-1 test sets, Poly-fix fixes
+change more counted files than Mono-fix fixes (4.4 against 2.3 on average) and more
+often add a new file (34.7\% against 8.7\% of bugs). Of the reachable
+ground-truth files of these Poly-fix test bugs, 62.8\% are parseable, against
+99.9\% for Mono-fix bugs (the 40.8\% of Section~\ref{sec:rq1} counts all fix
+files of all Poly-fix bugs instead). Through their primary-language files, 98.1\% of Poly-fix bugs still
 have a parseable ground-truth file, but only 10.8\% have only parseable ones
-(fold~2 gives similar figures). All 555 unparseable ground-truth files have
+(fold~2 gives similar figures; both folds are in the replication package). All 555 unparseable ground-truth files have
 status \texttt{no\_parser}, so no ground-truth file is lost to a parser error. SweRank's
 corpus contains 62.0\% of the reachable ground-truth files of Mono-fix bugs and
 38.9\% of those of Poly-fix bugs; it contains every ground-truth file of only
@@ -687,17 +749,20 @@ Build files (Gradle, Maven, Makefile) & yes & yes & no & no & no \\
 \end{table}
 
 \begin{tcolorbox}[title=Answer to RQ2]
-A technique that depends on a Java or Python parser cannot represent about
-two-fifths of the files a \poly fix changes (40.8\%), although it can reach
-almost every \poly bug through its primary-language files. SweRank, which
-also skips test files, sees the whole fix of almost no \poly bug. The limit
-comes from the techniques' design, not from parser failures.
+BM25 and BLAZE see every file. A parser-dependent technique sees only part of
+a \poly fix, because the secondary-language files of RQ1 are unparseable: in
+the fold-1 test sets 62.8\% of the reachable ground-truth files of \poly bugs
+are parseable (99.9\% for \mono bugs), and 98.1\% of \poly bugs have a
+parseable file but only 10.8\% have nothing else. SweRank, which also skips
+test files, sees the whole fix of 3.7\% of the \poly bugs (37.8\% of the \mono
+bugs). In our data, these limits come from the techniques' design
+(Table~\ref{tab:feas}) rather than from parser failures.
 \end{tcolorbox}
 
 \begin{figure*}[pos=t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_effects.pdf}
-\caption{(a) RQ3: adjusted class effect (Poly-fix minus Mono-fix) per technique, on AP and on RR; techniques above the dashed line read every file. (b) RQ4: interaction of BM25 with each parser-dependent technique (BM25's gain on Poly-fix bugs minus its gain on Mono-fix bugs). Linear mixed models with $n_{\mathrm{gt}}$, $\log n_{\mathrm{cand}}$, report length, fold and a project random intercept; 95\% confidence intervals. All outcomes are in Supplementary Table~\ref{S-tab:rq3models} (RQ3) and Section~\ref{sec:rq4} (RQ4).}
+\caption{(a) RQ3: adjusted class effect (Poly-fix minus Mono-fix) per technique, on AP and on RR; techniques above the dashed line read every file. (b) RQ4: interaction of BM25 with each parser-dependent technique (BM25's gain on Poly-fix bugs minus its gain on Mono-fix bugs). Linear mixed models with $n_{\mathrm{gt}}$, $\log n_{\mathrm{cand}}$, report length, fold and a project random intercept; 95\% confidence intervals. All outcomes are in Supplementary Table~\ref{S-tab:rq3models} (RQ3) and Table~\ref{tab:rq4} (RQ4).}
 \label{fig:effects}
 \end{figure*}
 
@@ -720,21 +785,25 @@ the same Python bugs: $-0.141$): LocAgent reaches an AP@10 of 0.456 and 0.253
 ($-0.163$ $[-0.211, -0.115]$), SweRank a MAP of 0.477 and 0.277 ($-0.172$
 $[-0.222, -0.122]$). For BM25 and BLAZE, which index every file, the effect is
 smaller and its interval includes 0 ($-0.026$ $[-0.068, 0.016]$ and $-0.021$
-$[-0.059, 0.017]$). This is not evidence of no drop: equivalence within
-$\pm0.05$ cannot be shown (TOST $p=0.13$ and $0.07$), so a drop of up to about
+$[-0.059, 0.017]$). This is not evidence of no drop: equivalence is not shown
+within $\pm0.03$, nor within $\pm0.05$ (TOST at $\pm0.05$: $p=0.13$ for BM25,
+0.07 for BLAZE), so a drop of up to about
 half of FLIM-strict's is compatible with the data. Restricting BM25 to
 parseable files produces nearly the same penalty as FLIM-strict ($-0.129$), so
-the penalty of the parseable view comes mainly from the candidate set rather
-than from FLIM's model (the control interaction is equivalent to 0 within
-$\pm0.05$, Section~\ref{sec:rq4}), and text windows (FLIM-fallback) recover only a quarter of it
-($-0.103$). The parser-dependent effects survive false-discovery control
+the penalty of the parseable view is largely consistent with the ground-truth
+files that view cannot contain (Section~\ref{sec:rq4}). Text windows (FLIM-fallback) recover
+only a quarter of it ($-0.103$). The parser-dependent effects survive false-discovery control
 ($q<0.001$), a fractional-logit model, and a comparison of bugs with the same
 number of ground-truth files (FLIM-strict $-0.102$, LocAgent $-0.113$,
-SweRank $-0.109$; BM25 $-0.024$).
+SweRank $-0.109$; BM25 $-0.024$). The adjusted effect is smaller than the raw
+difference for LocAgent and SweRank and similar to it for FLIM-strict; raw
+MAP, the adjusted effect and the stratified comparison agree in direction for
+every parser-dependent technique.
 
-\paragraph{First-hit metrics weaken it.} Raw MRR is \emph{higher} on Poly-fix
+\paragraph{Do first-hit metrics show the drop?} Only partly. Raw MRR is \emph{higher} on Poly-fix
 than on Mono-fix bugs for BM25, FLIM and BLAZE (FLIM-strict 0.513 against
-0.466). After adjustment no class effect on RR excludes 0, and on
+0.466). After adjustment no class effect on RR excludes 0 except that of
+SweRank's retriever alone ($-0.072$), and on
 Top-10 only FLIM-strict's does ($-0.067$, half its effect on AP). A Poly-fix
 bug almost always has a primary-language file, so its first relevant file is
 found about as early as a Mono-fix bug's; what differs is the rest of the fix,
@@ -748,8 +817,9 @@ SweRank, and not significantly for BM25 or BLAZE.
 \label{fig:decomp}
 \end{figure}
 
-\paragraph{The penalty comes from the secondary-language files.} On the
-primary-language files of Poly-fix bugs no technique's MAP differs detectably
+\paragraph{Where does the penalty arise?} Secondary-language files account
+for most of the observed AP difference under the changed-file ground truth.
+On the primary-language files of Poly-fix bugs no technique's MAP differs detectably
 from its Mono-fix MAP (Figure~\ref{fig:decomp}, lower panel; e.g.\
 FLIM-strict 0.395 against 0.370, SweRank 0.468 against 0.477), although the
 intervals leave room for differences of 0.06--0.08. On the secondary files the
@@ -759,11 +829,11 @@ which cannot see them, reach 0.000 and 0.001. FLIM-fallback sees the same text
 as BM25 but ranks these files almost four times lower, probably because its
 encoder is fine-tuned on the functions the fix changed and most of its IR
 features use parser output. Training BLAZE on such files did not help either
-(fold~1, one seed): on the 190 fold-1
-Poly-fix bugs that have secondary files, BLAZE-all, trained on all fix files,
-ranks them at a MAP of 0.121 against 0.130 for BLAZE (difference $-0.009$
-$[-0.039, 0.021]$, equivalent within $\pm0.05$, $p=0.004$), both below BM25
-(0.222).
+(fold~1, one seed): on the 190 of the 213 fold-1 Poly-fix test bugs that
+have reachable secondary files, BLAZE-all, trained on all fix files, ranks
+them at a MAP of 0.121 against 0.130 for BLAZE (difference $-0.009$
+$[-0.039, 0.021]$; equivalent within the looser $\pm0.05$, $p=0.004$), both
+below BM25 (0.222).
 
 \paragraph{Sub-types and conditions.} The FLIM-strict penalty is larger for
 behaviour-bearing Poly-fix bugs ($-0.156$) than for test-asset-only ones
@@ -771,9 +841,9 @@ behaviour-bearing Poly-fix bugs ($-0.156$) than for test-asset-only ones
 significant penalty for either. Without test files in the ground truth (R1) the penalties shrink but
 remain (FLIM-strict $-0.080$, SweRank $-0.094$). At the strict grain, where
 the fix spans two programming languages, every technique is penalised (BM25
-$-0.100$, FLIM-strict $-0.202$, SweRank $-0.212$).
+$-0.100$, BLAZE $-0.078$, FLIM-strict $-0.202$, SweRank $-0.212$).
 
-\paragraph{One exception.} In localstack, BM25 and BLAZE score Poly-fix bugs
+\paragraph{Localstack.} In localstack, BM25 and BLAZE score Poly-fix bugs
 \emph{higher} than Mono-fix bugs, and FLIM-strict shows no significant
 difference ($\delta=-0.00$, although its MAP is 0.05 lower): 99 of
 its 149 Poly-fix fixes change a recorded snapshot
@@ -790,8 +860,9 @@ every file the drop is smaller and not significant (BM25 $-0.03$, BLAZE
 $-0.02$), though not shown to be negligible. The difference lies mainly in the
 secondary-language files, which the learned techniques that can read them
 rank below BM25. When a fix spans two programming languages, every technique is
-penalised. MRR shows no adjusted class effect, and on Top-10 only FLIM-strict's
-effect remains, at about half its size.
+penalised. On MRR no adjusted class effect excludes 0 except that of SweRank's
+retriever alone, and on Top-10 only FLIM-strict's effect remains, at about
+half its size.
 \end{tcolorbox}
 
 \subsection{RQ4: Classical retrieval against the parser-dependent techniques}\label{sec:rq4}
@@ -805,19 +876,19 @@ on Mono-fix bugs (Figure~\ref{fig:effects}b, Table~\ref{tab:rq4}).
 \paragraph{BM25 against FLIM.} On Mono-fix bugs FLIM-strict outperforms BM25
 (mean per-bug difference in AP: $-0.059$); on Poly-fix bugs it loses that lead and
 BM25 is slightly ahead ($+0.029$, 90\% interval $[0.008, 0.050]$; FDR-adjusted
-$q=0.026$). The difference lies inside $\pm0.05$ (TOST $p=0.04$) but not
-inside $\pm0.03$ ($p=0.46$). The interaction is $+0.107$ $[0.068, 0.147]$, and
+$q=0.026$). Equivalence within $\pm0.03$ is not shown ($p=0.46$); within the
+looser $\pm0.05$ it is ($p=0.04$). The interaction is $+0.107$ $[0.068, 0.147]$, and
 complete-fix recall@10 shows the same ($+0.150$). On RR FLIM-strict leads by
-0.077 in both classes, so this commonly reported metric shows no reversal.
+0.077 in both classes, so this commonly reported metric shows no loss of lead.
 When BM25 is also restricted to parseable files, the interaction is $+0.004$
-$[-0.035, 0.043]$, equivalent to 0 within $\pm0.05$ (TOST $p=0.011$; within
-$\pm0.03$, $p=0.10$): the loss of FLIM's lead is accounted for by the
-ground-truth files it cannot reach rather than by Poly-fix reports being
-harder for its model. The pattern is stronger for behaviour-bearing Poly-fix
+$[-0.035, 0.043]$; equivalence with 0 within $\pm0.03$ is not shown ($p=0.10$;
+within $\pm0.05$, $p=0.011$). The loss of FLIM's lead is consistent with the
+ground-truth files it cannot reach. A model effect below 0.05 AP cannot be
+ruled out. The pattern is stronger for behaviour-bearing Poly-fix
 bugs (BM25 ahead by 0.074; interaction $+0.138$) than for test-asset-only ones
 ($+0.091$); without test files
-in the ground truth FLIM-strict stays ahead in both classes, but its lead
-shrinks from 0.056 to 0.026 (interaction $+0.047$ $[0.005, 0.089]$).
+in the ground truth FLIM-strict's lead shrinks from 0.056 on \mono to a
+non-significant 0.026 on \poly bugs (interaction $+0.047$ $[0.005, 0.089]$).
 
 \paragraph{BM25 against LocAgent and SweRank.} On the 781 Python test bugs
 LocAgent outperforms BM25 on Mono-fix bugs (AP@10 0.456 against 0.342) and
@@ -825,7 +896,7 @@ loses that lead on Poly-fix bugs (0.253 against 0.289; not significant,
 $q=0.25$); the interaction is $+0.137$ $[0.075, 0.199]$. LocAgent returns a
 secondary-language file for almost no bug, so on Poly-fix bugs it finds the
 Python part of the fix and almost never anything else. SweRank outperforms BM25 on Mono-fix
-bugs by 0.113 MAP, more than any other technique, and loses that lead on
+bugs by 0.113 MAP, the largest MAP lead in the study, and loses that lead on
 Poly-fix bugs (0.277 against 0.319; $q=0.18$). Its interaction, $+0.143$
 $[0.081, 0.205]$, is the largest point estimate in the main analysis. Its
 reranker raises both
@@ -833,19 +904,27 @@ classes by the same amount (gains equivalent within $\pm0.03$, $p=0.017$), so
 the LLM reranker does not change the gap. On Poly-fix bugs neither a BM25
 advantage nor equivalence with BM25 is shown for either technique (TOST at
 $\pm0.05$: $p=0.26$ for LocAgent, $0.33$ for SweRank). Both lead on RR in both
-classes.
+classes. The pooled pattern is carried mainly by airflow
+(Supplementary Table~\ref{S-tab:rq4project}): there both lead BM25 on Mono-fix
+bugs and BM25 is significantly ahead on Poly-fix bugs. In localstack BM25 is
+also significantly ahead on Poly-fix bugs, but neither technique leads
+significantly on Mono-fix bugs, and in ansible both lead in both classes, by
+less on Poly-fix bugs.
 
 \begin{tcolorbox}[title=Answer to RQ4]
 For FLIM, yes on the primary outcome. FLIM outperforms BM25 on \mono bugs and
 loses that lead on \poly bugs, where BM25 is slightly ahead (interaction
-$+0.11$ MAP); the two match within $\pm0.05$, not within $\pm0.03$. The
+$+0.11$ MAP); equivalence within $\pm0.03$ is not shown (it holds within
+$\pm0.05$). The
 pattern is stronger for behaviour-bearing than for test-asset-only \poly bugs,
-is absent when BM25 is
-given only the files FLIM can parse, and becomes a narrowing when tests are
-removed from the ground truth. LocAgent ($+0.14$ AP@10) and SweRank ($+0.14$
-MAP) show interactions of the same sign and similar size and lose their lead
-on \poly bugs, but neither
-equivalence with BM25 nor a BM25 advantage is shown. On RR all three lead BM25
+is not detected when BM25 is given only the files FLIM can parse (interaction
+$+0.004$ $[-0.035, 0.043]$), and becomes a narrowing when tests are removed
+from the ground truth. LocAgent ($+0.14$ AP@10) and SweRank ($+0.14$
+MAP) show interactions of the same sign and similar size, and their pooled
+lead is not detectable on \poly bugs, but neither equivalence with BM25 nor a
+BM25 advantage is shown; the pattern is carried mainly by airflow, and
+without test files in the ground truth both stay well ahead of BM25 on \poly
+bugs (by 0.23 and 0.27), partly because BM25 still ranks test files. On RR all three lead BM25
 on both classes.
 \end{tcolorbox}
 
@@ -863,7 +942,14 @@ the ground truth (R1) or at the strict grain, where the LLM-based techniques
 keep a smaller lead on Poly-fix bugs instead of losing it, nor for LocAgent in
 fold~2 ($+0.064$) and for SweRank on the filter-excluded bugs ($+0.095$).
 LocAgent's class effect is also smaller in fold~2 than in fold~1 ($-0.085$
-against $-0.239$). Seed variation (SD 0.012--0.030 MAP) is about a fifth or
+against $-0.239$). Under R1, FLIM-strict leads BM25 by 0.056 $[0.035, 0.078]$
+on \mono bugs and by 0.026 $[-0.007, 0.059]$ on \poly bugs, whereas LocAgent
+(AP@10) and SweRank lead by 0.300 and 0.315 on \mono bugs and by 0.232
+$[0.178, 0.284]$ and 0.272 $[0.223, 0.321]$ on \poly bugs. Part of these
+leads reflects the candidate lists: under R1 the test files remain candidates,
+which BM25 and FLIM rank but LocAgent's keyword index and SweRank leave out.
+Giving SweRank's retriever the Python test files as candidates lowers its R1
+MAP by 0.048 on \mono and 0.042 on \poly bugs, about a sixth of the lead. Seed variation (SD 0.012--0.030 MAP) is about a fifth or
 less of the class effects (Supplement~\ref{S-app:runs}).
 
 \input{tables/tab_sensitivity}
@@ -907,12 +993,13 @@ AP & .429 & .210 & .311 & .750 & .689 & .707 \\
 
 \input{tables/tab_variants}
 
-\paragraph{Given every file, SweRank's penalty falls by three quarters.} With
+\paragraph{Given every file, SweRank's penalty falls by about three quarters.} With
 all text files in its corpus, SweRank's MAP over all bugs rises from 0.408 to
 0.546, by 0.106 on Mono-fix and 0.198 on Poly-fix bugs (interaction $+0.126$
 $[0.084, 0.168]$). The adjusted class effect falls by about three quarters,
 from $-0.172$ to $-0.044$ $[-0.102, 0.013]$; a penalty of up to 0.10 remains
-compatible with the data. SweRank on all files outperforms BM25 on both
+compatible with the data; without test files in the ground truth (R1) it is
+$+0.002$ (Supplement~\ref{S-app:results}). SweRank on all files outperforms BM25 on both
 classes, and its interaction with BM25 is indistinguishable from 0 ($+0.015$
 $[-0.042, 0.072]$).
 
@@ -925,31 +1012,34 @@ side. The class effect falls to $-0.020$ $[-0.072, 0.031]$ (equivalence within
 $\pm0.05$ not shown, $p=0.13$). Adding the Python test files on top raises
 Mono-fix bugs more than Poly-fix bugs (by 0.121 and 0.078; interaction
 $-0.028$ $[-0.065, 0.009]$); Python test files make up 28\% of the
-ground-truth files of Mono-fix bugs against 18\% of those of Poly-fix bugs. The reduction thus comes from the secondary-language
-files, the reach explanation of RQ2.
+ground-truth files of Mono-fix bugs against 18\% of those of Poly-fix bugs. The reduction thus comes mainly from the
+secondary-language files, the reach explanation of RQ2.
 
 \paragraph{How well SweRank ranks those files differs by project and is
 unresolved for configuration files.} Over all
 secondary files of Poly-fix bugs, SweRank on all text files reaches a MAP of
 0.257 against 0.001 as published and 0.226 for BM25 on the same bugs: not
-shown to be better than BM25, but non-inferior within 0.03 ($p=0.004$). The
-same holds for test assets (184 bugs; 0.238 against 0.208, $p=0.016$), but
+shown to be better than BM25, but non-inferior within 0.03 ($p=0.004$; 244
+bugs, 6 of which have both kinds of secondary file). The same holds for test
+assets (184 bugs; 0.238 against 0.208, $p=0.016$), but
 the pooled result combines ansible, where SweRank ranks them far better than
 BM25 ($+0.158$), with localstack, where BM25 ranks its recorded snapshot files
-better ($-0.132$). For behaviour-bearing files---configuration, schemas,
-build files; 66 bugs---the data cannot tell: SweRank reaches 0.290 against
+better ($-0.132$). For behaviour-bearing files (configuration, schemas,
+build files; 66 bugs), the data cannot tell: SweRank reaches 0.290 against
 0.278 (interval $-0.067$ to $+0.086$), its retriever alone trails BM25 by
 0.058 $[-0.118, 0.001]$, and 52 of the 66 bugs come from airflow, so the
 result is close to an airflow-only one (Supplement~\ref{S-app:results}). For
 configuration files, whether reach alone suffices is therefore not
 established.
 
-\paragraph{Techniques that already see the files rank them below BM25.}
+\paragraph{Secondary-file ranking by FLIM-fallback and BLAZE.}
 FLIM-fallback and BLAZE can read every file, yet rank the secondary files at a
 MAP of 0.055 and 0.142 against 0.203 for BM25 (paired differences $0.148$
 $[0.120, 0.178]$ and $0.062$ $[0.031, 0.094]$), for behaviour-bearing files and
 test assets alike, and training BLAZE on them does not change this
-(Section~\ref{sec:rq3}). For them the limit is representation, not reach. We do not read the contrast with SweRank as one between newer and older
+(Section~\ref{sec:rq3}). For these two techniques, as configured here, the
+files are reachable but ranked below BM25, which points to representation
+rather than reach. We do not read the contrast with SweRank as one between newer and older
 techniques: SweRank is a larger model trained on many repositories and applied
 without project-specific training, whereas FLIM and BLAZE are fine-tuned per
 project on a few hundred bugs whose fixed files are mostly source files, and
@@ -959,20 +1049,21 @@ the comparison cannot separate these factors.
 with BM25 raises every technique on Poly-fix bugs (FLIM-strict by 0.051,
 LocAgent by 0.096 AP@10, SweRank by 0.103); over all bugs it adds 0.054 to
 LocAgent and 0.057 to SweRank but nothing to FLIM-strict ($+0.001$). The
-co-change variant gives similar Poly-fix gains but is not better over all bugs
-for any technique, and neither recovers what SweRank achieves when it ranks
+co-change variant gives similar Poly-fix gains, but over all bugs it is not
+better than the hybrid for any technique, and neither recovers what SweRank achieves when it ranks
 those files itself (Supplement~\ref{S-app:results}).
 
 \begin{tcolorbox}[title=Answer to RQ5]
-For SweRank the penalty is mainly one of reach. Given every text file, its
-\poly penalty falls from $-0.17$ to $-0.04$ (a penalty of up to 0.10 remains
-compatible), and the non-Python files, not the Python test files, account for
-the reduction. It ranks secondary test assets no more than 0.03 MAP worse than
-BM25 (non-inferiority), with opposite directions
+In this exploratory analysis, most of SweRank's penalty disappears when it is
+given every text file (from $-0.17$ to $-0.04$), although a penalty of up to
+0.10 remains compatible with the data. The non-Python files, not the Python
+test files, account for the reduction. SweRank on all text files ranks
+secondary test assets, pooled, no more than 0.03 MAP worse than BM25
+(non-inferiority), with opposite directions
 in the two projects that have them; for configuration and other
 behaviour-bearing files (66 bugs, mostly airflow) the evidence is
 inconclusive. FLIM-fallback and BLAZE, which already see these files, rank
-them below BM25, so for them the limit is representation. A hybrid with BM25 or
+them below BM25, which points to representation as a limit for them. A hybrid with BM25 or
 with the change history recovers part of the \poly loss for every
 parser-dependent technique, and raises MAP over all bugs for LocAgent and
 SweRank, not for FLIM-strict.
@@ -988,14 +1079,12 @@ FLIM-strict and BM25 are level (MAP 0.276 and 0.277, equivalent within
 $\pm0.03$, $p<0.001$), whereas over the primary-anchored bugs alone
 FLIM-strict leads (0.332 against 0.300). This also holds without
 dolphinscheduler's front-end fixes, which a Java benchmark would usually
-leave out. An evaluation that drops these bugs therefore also drops the
-evidence that FLIM-strict and BM25 are level overall.
+leave out. Whether such bugs belong in a Java benchmark is a design choice
+to report.
 
-\paragraph{A source-only evaluation.} To estimate what a benchmark that
-indexes and scores only source files of the project language would report, we
-score every technique with only parseable files as candidates and only the
-primary-language files of each primary-anchored bug as its ground truth.
-FLIM-strict then leads BM25 by 0.019 MAP $[0.001, 0.038]$ and SweRank by
+\paragraph{A source-only evaluation.} In the source-only evaluation
+(Section~\ref{sec:evaluation}), which estimates what a benchmark that indexes
+and scores only source files of the primary language would report, FLIM-strict leads BM25 by 0.019 MAP $[0.001, 0.038]$ and SweRank by
 0.071 $[0.043, 0.099]$ (LocAgent 0.066 AP@10). In the full evaluation their
 leads are 0.033 and 0.059 over the primary-anchored bugs, and $-0.001$ and
 0.038 once the no-primary bugs are counted. For FLIM-strict the source-only
@@ -1008,6 +1097,10 @@ than on the primary-anchored bugs and FLIM gains most, so BeetleBox's filter
 did not remove the bugs on which classical retrieval is comparatively
 strongest; the BM25--FLIM interaction has the sign of the main result but,
 with 68 Poly-fix bugs, an interval that includes 0 (Supplement~\ref{S-app:results}).
+Our rules would keep 1{,}055 of the 1{,}226 filter-excluded reports, and 15.9\%
+of those are Poly-fix; counting them would lower the broad-grain share from
+27.4\% to 24.8\%, so the filter raised the Poly-fix share by 2.6 points
+(Supplement~\ref{S-app:rq1}).
 
 %% ===================================================================
 %% 5 DISCUSSION
@@ -1019,7 +1112,7 @@ evaluation and benchmarks, technique design and practice.
 
 \paragraph{Relation to prior results.} On Mono-fix bugs our runs of LocAgent
 and SweRank are lower than, but of the same order as, what their authors
-report. Scored as in those
+report. In an auxiliary comparison, scored as in those
 papers, where a bug counts as localized when every non-test ground-truth file
 is among the first five, LocAgent localizes 69.9\% and SweRank 68.3\% of our
 495 Python Mono-fix bugs with a non-test fix file. The published figures are
@@ -1038,7 +1131,7 @@ and removed bugs that favour the learned technique more than BM25
 (Section~\ref{sec:removed}).
 
 \paragraph{For evaluation and benchmarks.} A benchmark with a ground truth of
-only source files of the project language, as Bench4BL's does
+only source files of the primary language, as Bench4BL's does
 \citep{lee2018bench4bl}, measures a parser-dependent technique on the part of
 the task it can read. In our data
 that part excludes the secondary files of Poly-fix fixes, and Poly-fix bugs
@@ -1046,12 +1139,16 @@ are 8--27\% of the primary-anchored bugs of our projects (fewer across
 BeetleBox, Section~\ref{sec:rq1}). On Mono-fix bugs FLIM
 improves on BM25; on Poly-fix bugs it does not, and once the no-primary bugs
 are counted it is level with BM25 overall. SweRank leads BM25 by 0.11 MAP on
-Mono-fix bugs but not on Poly-fix bugs. Scored as a source-only benchmark
+Mono-fix bugs but, pooled over the three Python projects and mainly in
+airflow, not on Poly-fix bugs. Scored as a source-only benchmark
 would score them, FLIM-strict and SweRank lead BM25 by 0.019 and 0.071, more
-than over every bug with a counted fix file ($-0.001$ and 0.038;
-Section~\ref{sec:removed}). The metric matters as much: because
-almost every Poly-fix fix also changes a primary-language file, MRR and Top-$k$
-weaken every effect we report and show none of the reversals. We recommend
+than over every bug with a counted fix file ($-0.001$ and 0.038), but for FLIM
+less than over the primary-anchored bugs alone (0.033;
+Section~\ref{sec:removed}). How large the advantage looks thus depends on
+which fixes and files a benchmark admits. Filters such as SWE-bench Lite's
+single-file rule exclude Poly-fix bugs by construction. The metric matters as
+much: because almost every Poly-fix fix also changes a primary-language file,
+MRR and Top-$k$ weaken every effect we report and show no loss of lead. We recommend
 reporting AP or complete-fix recall when fixes contain several files, results
 per fix class, and the share of the ground truth each technique can represent.
 For benchmark builders, releasing the full file list of each fix commit with a
@@ -1059,29 +1156,33 @@ category per file, as we do, lets users choose the ground truth and report the
 choice, and filters should be released with the data they remove, as
 BeetleBox does.
 
-\paragraph{For technique design.} For FLIM-strict, LocAgent and SweRank, most
-of the loss arises before any model runs, at the step that decides which files
-a technique indexes. For
+\paragraph{For technique design.} For FLIM-strict the size of the penalty
+matches what is lost at indexing (BM25 on parseable files shows the same
+penalty); for SweRank, restoring the files removes most of it, whereas for
+FLIM a text fallback recovers only a quarter.
+For LocAgent this is likely but untested. For
 LLM-based localizers our results suggest, without testing it for agents, that
 keyword search could index non-code files and that a code graph such as
 LocAgent's could include configuration, schema and build files, linked to the
-code that reads them. For SweRank, simply adding those
-files to the corpus closed most of the gap without retraining, though whether
-it also ranks configuration files well remains open. For fine-tuned rankers
-like FLIM-fallback and BLAZE, which see these files but rank them below BM25,
-adding files is not enough, and for BLAZE neither is training on them:
-BLAZE-all, trained on every fix file, ranks them no better than BLAZE (one
-fold, one seed); whether this holds for FLIM is untested. The limit then lies in how
+code that reads them. For SweRank, adding those
+files to the corpus reduced the gap by about three quarters without retraining, though whether
+it also ranks configuration files well remains open. For FLIM, adding the
+files as text windows helped little ($-0.134$ to $-0.103$), and both
+FLIM-fallback and BLAZE, which reads every file, rank them below BM25; in one
+fold with one seed, training BLAZE on them did not help either (BLAZE-all ranks them no better than BLAZE); whether this
+holds for FLIM is untested. The limit then lies in how
 such files are represented, for instance by an encoder pre-trained on code or
 by chunks cut for source files; we did not vary either, nor the factors that
 might explain SweRank's better ranking (Section~\ref{sec:variants}). Where a
 technique cannot be changed, filling in the files it cannot represent from
-lexical retrieval or the change history is a cheap fallback.
+lexical retrieval or the change history can recover part of the Poly-fix
+loss; in our runs it raised overall MAP for LocAgent and SweRank but not for
+FLIM-strict, where it cost Mono-fix accuracy.
 
-\paragraph{For practitioners.} A developer who uses a localizer that, like
-LocAgent or SweRank, indexes only parsed source files, on a repository that mixes code with configuration, schemas and
-test data should expect its suggestions to cover the code part of a fix and
-to omit those files. Adding BM25 results for the files the tool cannot read
+\paragraph{For practitioners.} In our evaluation, localizers that, like
+LocAgent or SweRank, index only parsed source files retrieved the code part of
+Poly-fix fixes and omitted the other files. Similar omissions may occur in
+other repositories that mix code with configuration, schemas and test data. Adding BM25 results for the files the tool cannot read
 costs one index and, in our runs, raised the mean AP of LocAgent and SweRank
 over all bugs.
 
@@ -1092,10 +1193,11 @@ over all bugs.
 
 \paragraph{Construct validity.} Language is attributed from file extensions.
 The class and the ground truth come from the same fix files, but the fix
-commit may contain unrelated changes (tangling; \citealt{herzig2013impact}).
+commit may contain unrelated changes (tangling;
+\citealt{herzig2013impact,herbold2022tangling}).
 Poly-fix fixes are larger and so more likely to be tangled, and a tangled
 secondary file would both create the class and cause the penalty. Removing
-merge commits (R4) leaves the results unchanged but does not address
+the five test bugs whose fix is a merge commit (R4) leaves the results unchanged but does not address
 squash-merged pull requests. The first author therefore judged, for each of
 the 175 fix files of 48 test bugs (30 Poly-fix), whether its diff belongs to
 the fix. Ten files (5.7\%) are unrelated to the bug. They were observed only in
@@ -1106,13 +1208,20 @@ from the ground truth changes the Poly-fix penalty on the audited bugs little
 Supplement~\ref{S-app:tangling}). The audit was coded by the first author
 alone, who knew the study's hypotheses; no second coder checked it. It covers
 the primary-anchored test bugs of the main comparison only, not the
-filter-excluded or no-primary bugs.
+filter-excluded or no-primary bugs. Whether each secondary file is needed by
+the fix, rather than co-changed, was thus audited for 175 files by one coder;
+a blind audit by two coders on a larger sample, including the
+behaviour-bearing Poly-fix bugs, is future work.
 The prevalence depends on the boundary rules and is reported as a range.
 Parseability is measured with one parser per language. The ground truth is
-the change set rather than the fault location; the fault-oriented views (R1,
-behaviour-bearing bugs) weaken several results. Assigning each project one
-primary language is itself a monolingual assumption: dolphinscheduler's 520
-front-end-only fixes become no-primary bugs.
+the change set rather than the fault location, so we study the retrieval of
+the files a fix changes. Without test files in the ground truth (R1), the
+penalties shrink by about 40\% and the LLM interactions are no longer
+significant, in a view that favours LocAgent and SweRank because test files
+stay candidates for BM25 and FLIM; restricted to behaviour-bearing bugs they grow. Assigning each
+project one primary language is itself a monolingual assumption: 520
+single-language fixes in another language become no-primary bugs, 421 of
+them in dolphinscheduler, mostly its TypeScript and Vue front-end.
 
 \paragraph{Internal validity.} BLAZE is trained from a public checkpoint
 because it was developed with BeetleBox. The chronological, purged split
@@ -1123,15 +1232,17 @@ benchmark; for LocAgent and SweRank a rough comparison
 (Section~\ref{sec:discussion}) puts our Mono-fix results below but of the
 same order as the published ones, and for FLIM and BLAZE no such check exists.
 BLAZE is weaker than BM25 in our within-project setting, so its small class
-effect could partly be a floor effect; the claim that reading every file
-avoids the penalty rests mainly on BM25. Seed variance was measured on three
+effect could partly be a floor effect; the observation that techniques
+reading every file show a smaller, non-significant penalty rests mainly on
+BM25. Seed variance was measured on three
 projects only. The pre-trained models may have seen these public repositories:
 in a closed-book probe the LocAgent model named a correct file among ten for
 at most 7.1\% of Mono-fix and 3.3\% of Poly-fix bugs, an asymmetry that could
 slightly inflate the interaction; SweRank's training set is not released and
 cannot be checked, but its models were fine-tuned on Python functions only, so
 its ranking of non-Python files in RQ5 cannot come from memorised fine-tuning
-targets (Supplement~\ref{S-app:runs}). AP is bounded and often 0 but modelled
+targets. Because every test bug predates the models, a date-based
+contamination check is not possible (Supplement~\ref{S-app:runs}). AP is bounded and often 0 but modelled
 linearly, and the random intercept rests on six projects (three for the
 LLM-based techniques); a fractional-logit model gives similar estimates and the
 same significance for every class effect and interaction.
@@ -1144,12 +1255,12 @@ select, broad-grain prevalence is 18.5\% against 27.4\%
 (Supplement~\ref{S-app:rq1}). Our prevalence figures are therefore upper values
 for BeetleBox, and the localization results rest on the six projects.
 Per-project Poly-fix test sets contain 38--121 bugs, so per-project results
-are descriptive. LocAgent and SweRank run on three projects with their Small
-or 7B models, not the largest variants, and in ansible both lead BM25 in both
-classes, so only the interaction, not the reversal, holds in every project.
-Other parser-dependent techniques may degrade differently, but the three we
-ran span four years and three designs and show interactions of the same sign
-and similar size. The
+are descriptive. Our compute budget limited LocAgent and SweRank to their
+small (7B) released models on the three Python projects; larger models,
+LLM-based runs on Java and projects outside our selection are untested. In
+ansible both lead BM25 in both classes, so only the sign of the interaction, not the
+loss of lead, is the same in every project. Other parser-dependent techniques may
+degrade differently; the three we ran span four years and three designs. The
 diagnostic variants are untuned, so their gains likely underestimate what such
 designs could reach, and the RQ5 comparison on behaviour-bearing secondary
 files rests on 66 bugs, 52 of them from airflow.
@@ -1162,29 +1273,36 @@ files rests on 66 bugs, 52 of them from airflow.
 In six Java and Python projects selected to contain both kinds of fix, between
 8\% and 27\% of the fixes change files of more than one language, depending on
 which files count; the extra files are mostly configuration, data and test
-assets. The parser-dependent techniques we evaluated cannot represent about
-two-fifths of the files those fixes change and localize those bugs worse,
+assets. A Java or Python parser cannot read about two-fifths of the files
+those fixes change, and the parser-dependent techniques we evaluated localize
+those bugs worse,
 while for techniques that index every file the drop is smaller and not
-significant. On these bugs the parser-dependent techniques---FLIM, an agent
-and the most recent ranker in the study---lose the lead they hold over
-classical retrieval on single-language fixes; commonly reported first-hit
-metrics weaken this and show no reversal. For SweRank the penalty is mainly a
-matter of reach: given every text file its penalty falls by about three
+significant. The lead that the parser-dependent techniques (FLIM, an agent
+and the most recent ranker in the study) hold over classical retrieval on
+Mono-fix bugs is, pooled over projects, not detectable on these bugs
+when every changed file counts as ground truth; without test files, LocAgent
+and SweRank, which leave test files out of their indexes, hold a clear lead, and commonly reported first-hit metrics show no
+loss of lead. In an exploratory
+analysis, giving SweRank every text file reduced its penalty by about three
 quarters, although how well it ranks the added files differs by project and
 is unresolved for configuration files.
 
 Scored as a source-only benchmark would score them, FLIM and SweRank lead
 BM25 by 0.02 and 0.07 MAP in our projects, against 0.00 and 0.04 when every
-bug with a counted fix file is scored. An evaluation that keeps only source
-files of the project language thus measures parser-dependent techniques on the
-part of the task they can read and, in these projects, credits them with a
-larger advantage than they hold on the whole task. Three extensions follow: evaluating the LLM-based techniques on
+bug with a counted fix file is scored; over the primary-anchored bugs alone,
+the source-only evaluation does not overstate FLIM's lead. The techniques we evaluated are thus not yet able to locate the files of
+Poly-fix bugs reliably. A benchmark that keeps only source files of
+the primary language hides this limitation: it scores the techniques only on
+the part of each fix they can read, and the advantage it reports is larger
+(by 0.02 MAP for FLIM and 0.03 for SweRank), partly by construction, since
+parser-dependent techniques cannot reach any file of bugs whose fixes contain
+no primary-language file. Three extensions follow: evaluating the LLM-based techniques on
 Java once a multilingual model such as SweRank+ is released, building code
 graphs that include configuration and schema files, and constructing a
 fault-location ground truth for Poly-fix bugs that separates the files a fix
 needs from those it only touches. We release the classification, the per-file
 parse status, the score files and the analysis scripts so that other
-techniques can be placed on the same footing.
+techniques can be compared.
 
 
 %% ===================================================================
@@ -1217,7 +1335,9 @@ design, analysis, or conclusions.
 The code is in the GitHub repository
 \url{https://github.com/eashaan-rao/polyglot-bug-localization}. The archived
 replication package \pending{Zenodo DOI} contains the code, the classification
-ruleset and the classification of all 4{,}995 bugs, the annotation material,
+ruleset and the classification of all 4{,}995 bugs, the annotation protocol
+(the rules document of ruleset 0.2.0) and both annotators' sheets, the
+per-file codes and coding instructions of the tangling audit,
 the per-file parse status, the splits, every score file and model output, and
 further tables; its README lists the contents.
 

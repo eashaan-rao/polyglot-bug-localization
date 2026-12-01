@@ -17,19 +17,23 @@
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\thefigure}{S\arabic{figure}}
 \setlength{\parskip}{3pt}
-\title{Supplementary Material for\\``Mono-fix or Poly-fix? Bug Fixes Beyond the Main Language\\and Their Effect on Bug Localization''}
+\title{Supplementary Material for\\``Mono-fix or Poly-fix? An Empirical Study of Bug Localization\\Beyond Single-Language Benchmarks''}
 \author{A Eashaan Rao \and Sridhar Chimalakonda\\[2pt]\small Indian Institute of Technology Tirupati, India}
 \date{}
 % Numbers of the paper's sections and tables cited here (prefix M-), written in
 % directly (see the note in main.tex); build.sh checks them against main.aux.
 \newlabel{M-sec:variants}{{4.6}{}{}{}{}}
 \newlabel{M-tab:feas}{{4}{}{}{}{}}
+\newlabel{M-sec:analysis}{{3.6}{}{}{}{}}
+\newlabel{M-tab:variants}{{9}{}{}{}{}}
 \begin{document}
 \maketitle
 \noindent Sections and tables numbered with the prefix S are in this
 supplement; numbers without it refer to the paper. Tables needed only to
-reproduce the runs (learning-rate selection, per-fold reachability, seed
-variation, decomposition including MRR) are in the replication package.
+reproduce the runs (positioning against related work, learning-rate selection,
+per-fold reachability, decomposition including MRR, RQ3 per project for the
+two LLM-based techniques, seed variation) and the robustness figure are in the
+replication package.
 
 %% ===================================================================
 \section{Design details}\label{app:design}
@@ -99,9 +103,13 @@ fitted, we fall back to project fixed effects with HC3 standard errors (49 of
 832 class-effect models and 97 of 380 interaction models; never for a main AP
 analysis except the SweRank reranker comparison). A logistic model on Top-10
 with project fixed effects is a further check. Because Poly-fix bugs have more
-reachable ground-truth files (4.3 against 2.4), we also compare the classes
+reachable ground-truth files (4.3 against 2.4 over the test bugs of both
+folds), we also compare the classes
 within strata of equal $n_{\mathrm{gt}}$ (1--4, 5 or more), weighted by stratum
-size. Fractional-logit regressions with project and fold fixed effects give
+size. Equivalence is tested with two one-sided tests at a margin of
+$\pm0.03$ AP, with $\pm0.05$ as a looser sensitivity reading
+(Section~\ref{M-sec:analysis}); equivalence statements below use $\pm0.03$
+unless stated. Fractional-logit regressions with project and fold fixed effects give
 average marginal effects that agree with the linear estimates (BM25 $-0.026$,
 BLAZE $-0.016$, FLIM-strict $-0.132$, LocAgent $-0.158$, SweRank $-0.172$,
 SweRank on all files $-0.045$); each is significant exactly where the linear one
@@ -135,8 +143,8 @@ grain in the study projects against 18.5\% in the seven others (per-project
 medians 29.0\% and 17.5\%), and 21.0\% against 8.5\% at the data-format grain.
 Only 35.7\% of the other projects' bugs with a counted fix file are
 primary-anchored, against 78.5\%; over all bugs with a counted fix file,
-broad-grain Poly-fix bugs are 21.5\% and 6.6\%. In ccxt (40 of 674 bugs touch
-Python) and posthog (101 of 382) a single primary language does not describe
+broad-grain Poly-fix bugs are 21.5\% and 6.6\%. In ccxt (40 of the 674 bugs with a
+counted fix file touch Python) and posthog (101 of 382) a single primary language does not describe
 the project, and their high shares describe small subsets; without them, the
 other five projects have a broad-grain share of 12.8\%. Pooling all 13 gives
 25.8\%, but 81\% of that pool are the study projects' bugs. Our prevalence
@@ -157,16 +165,18 @@ $[-0.058, 0.040]$ (95\% intervals).
 
 \paragraph{RQ4 per project.} Table~\ref{tab:rq4project} gives the paired
 differences per project. FLIM-strict leads on Mono-fix bugs in all six projects
-(significant in five), and BM25 matches or exceeds it on Poly-fix bugs in five
-(ansible is the exception). LocAgent and SweRank lose their lead on the Poly-fix
-bugs of airflow and localstack, where BM25 leads significantly; in ansible both
-lead in both classes, by less on Poly-fix bugs. With the text fallback,
+(significant in five). On Poly-fix bugs BM25's point estimate is ahead in five
+projects, significantly only in airflow, and FLIM-strict's is ahead in ansible,
+not significantly. On the Poly-fix bugs of airflow and localstack BM25 is
+significantly ahead of LocAgent and SweRank; on the Mono-fix bugs both lead
+BM25 significantly in airflow, whereas in localstack neither leads
+significantly. In ansible both lead in both classes, by less on Poly-fix bugs. With the text fallback,
 FLIM-fallback and BM25 are level on Poly-fix bugs ($+0.002$; interaction
 $+0.079$).
 
 \input{tables/tab_rq4_project}
 
-\paragraph{RQ5 by project and file kind.} Table~\ref{tab:rq5proj} breaks down the
+\paragraph{RQ5 by project and file kind (exploratory).} Table~\ref{tab:rq5proj} breaks down the
 secondary-file comparison behind Section~\ref{M-sec:variants}. The
 behaviour-bearing files come mostly from airflow, and the test assets from
 ansible and localstack, where SweRank and BM25 lead in opposite directions. At
@@ -186,7 +196,7 @@ co-change variant ranks better than the hybrid for FLIM-strict ($+0.030$
 $[0.006, 0.053]$) and SweRank ($+0.034$ $[0.002, 0.065]$).
 
 \begin{table}[t]
-\caption{MAP on the secondary-language files of Poly-fix bugs (other ground-truth files removed from the ranking), SweRank on all text files and with only the non-Python files added, against BM25 on the same bugs.}
+\caption{MAP on the secondary-language files of Poly-fix bugs (other ground-truth files removed from the ranking), SweRank on all text files and with only the non-Python files added, against BM25 on the same bugs. Each row ranks one kind of secondary file with the other kind removed, and 6 bugs have both kinds, so the rows (250 bug entries) do not average to the MAP over all secondary files of the 244 bugs in the paper's Table~\ref{M-tab:variants}. Rows ``all'' pool the projects; the interval and the retriever-only comparison for the pooled behaviour-bearing files are in the replication package.}
 \label{tab:rq5proj}
 \small
 \begin{tabular}{llrrrr}
@@ -196,8 +206,11 @@ Files & Project & Bugs & SweRank, all files & SweRank, non-Python & BM25 \\
 Behaviour-bearing & airflow & 52 & .323 & .345 & .282 \\
  & ansible & 7 & .290 & .246 & .288 \\
  & localstack & 7 & .046 & .058 & .239 \\
+ & all & 66 & .290 & .304 & .278 \\
+\addlinespace
 Test assets & ansible & 103 & .284 & .268 & .126 \\
  & localstack & 81 & .180 & .200 & .312 \\
+ & all & 184 & .238 & .238 & .208 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -227,7 +240,10 @@ fixes the reported problem or directly supports that fix (the code change, its
 tests and test data, configuration, schema or build changes the fix needs), is
 unrelated (refactoring or cleanup, another feature, another bug, formatting, a
 dependency or version bump, release housekeeping), or cannot be judged. The
-audit took about three hours.
+audit took about three hours. It was coded by the first author alone, who knew
+the study's hypotheses, and no second coder checked it; a blind audit by two
+coders on a larger sample, including the behaviour-bearing Poly-fix bugs, is
+future work.
 
 \paragraph{Results.} 164 files are part of the fix, 10 are unrelated and 1 is
 undecided (Table~\ref{tab:tangling}). The unrelated changes are refactorings or
@@ -279,8 +295,8 @@ SweRank & $-0.180$ & $-0.170$ & \\
 \section{Run-to-run variation and contamination}\label{app:runs}
 
 Across seeds 13, 42 and 2027 (fold~1 of localstack, dolphinscheduler and
-liquibase), MAP varies by an SD of 0.012--0.030, a fifth or less of the class
-effects. LocAgent's AP@10 varies by an SD of 0.009--0.022 over its main run and
+liquibase), MAP varies by an SD of 0.012--0.030, about a fifth or less of
+the class effects (at most 0.030 against 0.134). LocAgent's AP@10 varies by an SD of 0.009--0.022 over its main run and
 two repeats on 100 bugs, with the same Top-10 outcome in all runs for 92.8\% of
 them. A re-run of SweRank on 21 bugs changes per-bug AP by 0.002 on average (at
 most 0.042) and no Top-10 outcome.

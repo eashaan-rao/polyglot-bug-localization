@@ -32,12 +32,14 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#d9d8d4"
+GRAY = "#8c8c8c"   # second series of the grayscale forest plot (Figure 2)
 for f in ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
           "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
     if os.path.exists(f):
         fm.fontManager.addfont(f)
 plt.rcParams.update({
-    "font.family": "Liberation Sans", "font.size": 7.5, "axes.labelsize": 7.5,
+    # Arial: metric-compatible fallback where Liberation Sans is not installed (macOS)
+    "font.family": ["Liberation Sans", "Arial"], "font.size": 7.5, "axes.labelsize": 7.5,
     "axes.titlesize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
     "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK,
     "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0, "pdf.fonttype": 42,
@@ -68,21 +70,25 @@ def save(fig, name):
 
 
 def forest(ax, labels, series, xlabel, groups=None):
-    """Dot + 95% CI per row; `series` = [(name, color, marker, [(est, lo, hi)])]."""
+    """Dot + 95% CI per row; `series` = [(name, color, marker, [(est, lo, hi)])],
+    optionally with a fifth element, the line style of the CI bars."""
     n = len(labels)
     y = np.arange(n)[::-1].astype(float)
     off = np.linspace(0.16, -0.16, len(series)) if len(series) > 1 else [0.0]
     ax.axvline(0, color=INK2, lw=0.7, zorder=1)
-    for (name, col, mk, vals), o in zip(series, off):
+    for ser, o in zip(series, off):
+        name, col, mk, vals = ser[:4]
+        ls = ser[4] if len(ser) > 4 else "-"
         for yi, v in zip(y, vals):
             if v is None:
                 continue
             est, lo, hi = v
-            ax.plot([lo, hi], [yi + o] * 2, color=col, lw=1.4, solid_capstyle="round", zorder=2)
+            ax.plot([lo, hi], [yi + o] * 2, color=col, lw=1.4, ls=ls, solid_capstyle="round",
+                    dash_capstyle="round", zorder=2)
             filled = lo > 0 or hi < 0
             ax.plot(est, yi + o, marker=mk, ms=4.6, color=col, mfc=col if filled else "white",
                     mew=1.1, zorder=3, ls="none")
-        ax.plot([], [], marker=mk, color=col, ls="none", ms=4.6, label=name)
+        ax.plot([], [], marker=mk, color=col, ls=ls, lw=1.2, ms=4.6, label=name)
     ax.set_yticks(y)
     ax.set_yticklabels(labels)
     ax.set_ylim(-0.6, n - 0.4)
@@ -119,13 +125,13 @@ def fig_effects():
 
     fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 5.4 * CM), gridspec_kw=dict(wspace=0.9))
     forest(a, [t[0] for t in tech],
-           [("AP (primary outcome)", BLUE, "o", [ce(t[1], t[2], t[3]) for t in tech]),
-            ("RR (first relevant file)", ORANGE, "s", [ce(t[1], t[2], t[4]) for t in tech])],
+           [("AP (primary outcome)", INK, "o", [ce(t[1], t[2], t[3]) for t in tech], "-"),
+            ("RR (first relevant file)", GRAY, "s", [ce(t[1], t[2], t[4]) for t in tech], (0, (2.2, 1.4)))],
            "Poly-fix $-$ Mono-fix, adjusted", groups=[(4.5, "")])
     a.set_title("(a) RQ3: class effect per technique", loc="left", color=INK)
     forest(b, [p[0] for p in pairs],
-           [("AP", BLUE, "o", [ia(p[1], p[2]) for p in pairs]),
-            ("RR", ORANGE, "s", [ia(p[1], p[3]) for p in pairs])],
+           [("AP", INK, "o", [ia(p[1], p[2]) for p in pairs], "-"),
+            ("RR", GRAY, "s", [ia(p[1], p[3]) for p in pairs], (0, (2.2, 1.4)))],
            "interaction: BM25 gain on Poly-fix $-$ on Mono-fix")
     b.set_title("(b) RQ4: BM25 against each parser-dependent technique", loc="left", color=INK)
     h, l = a.get_legend_handles_labels()
