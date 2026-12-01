@@ -1,5 +1,5 @@
-8-27% of bug fixes in six Java and Python projects change files of several languages.
-The parser-dependent localizers we ran cannot read two-fifths of the files changed.
-FLIM, LocAgent and SweRank lose their lead over BM25 on these multi-language fixes.
-MRR and Top-k weaken this; average precision over the whole fix reveals it.
-Given every text file, SweRank's penalty on these fixes falls by three quarters.
+8-27% of fixes in six projects also change files outside the main language.
+Three parser-dependent techniques lose 0.13-0.17 AP on fixes that cross languages.
+Pooled, their AP lead over BM25 on single-language fixes is not detectable on these.
+First-hit metrics such as MRR do not show this loss of lead.
+The techniques evaluated cannot yet reliably locate the files of Poly-fix bugs.
