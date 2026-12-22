@@ -23,8 +23,8 @@ LocAgent and SweRank) on Mono-fix and Poly-fix bugs.
 
 | File | Size | Contents |
 |---|---|---|
-| `polyglot_bl_code_artifact.zip` | 2.0 MB (151 files) | Code, documentation (classification rules, annotation protocol, provenance), environment specifications, the paper's generated tables and figures, the supplementary material and further replication tables (PDF) |
-| `polyglot_bl_data_artifact.zip` | 4.8 GB (16,280 files, 5.4 GB unpacked) | Inputs, the classification of every bug, per-snapshot file tables with parse status, LocAgent and SweRank outputs, every score file with its run manifest, the per-bug evaluation, the statistics, and the annotation and tangling-audit material |
+| `polyglot_bl_code_artifact.zip` | 1.9 MB (131 files) | Code, documentation (classification rules, annotation protocol, provenance), environment specifications, the paper's generated tables and figures, the supplementary material and further replication tables (PDF) |
+| `polyglot_bl_data_artifact.zip` | 4.8 GB (16,275 files, 5.4 GB unpacked) | Inputs, the classification of every bug, per-snapshot file tables with parse status, LocAgent and SweRank outputs, every score file with its run manifest, the per-bug evaluation, the statistics, and the annotation and tangling-audit material |
 | `README.md` | — | This file |
 
 Each archive has its own detailed README: `README.md` in the code archive and
