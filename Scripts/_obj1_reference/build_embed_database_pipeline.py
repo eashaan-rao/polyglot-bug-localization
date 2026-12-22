@@ -24,12 +24,12 @@ torch.set_float32_matmul_precision('high')
 logging.set_verbosity_error()
 
 # Configuration
-PROJECTS_METADATA_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/project_metadata.parquet"
-BUG_REPORTS_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/bug_reports.parquet"
-REPO_BASE_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/repos"
-DATABASE_DIR = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/embedding_dbs" # for blobs
-# BUG_DB_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/bug_embedding_database.pkl"
-DATA_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data"
+PROJECTS_METADATA_PATH = "/path/to/Objective1/data/processed/project_metadata.parquet"
+BUG_REPORTS_PATH = "/path/to/Objective1/data/processed/bug_reports.parquet"
+REPO_BASE_PATH = "/path/to/Objective1/data/repos"
+DATABASE_DIR = "/path/to/Objective1/data/processed/embedding_dbs" # for blobs
+# BUG_DB_PATH = "/path/to/Objective1/data/processed/bug_embedding_database.pkl"
+DATA_PATH = "/path/to/Objective1/data"
 MODEL_NAME = "BAAI/bge-code-v1" # long-context model
 CONSUMER_BATCH_SIZE = 256 # We will tune this based on the system performance
 NUM_CPU_WORKERS = 8 # Start with 16 and we can increase this up to 96 in this machine

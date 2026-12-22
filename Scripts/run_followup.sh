@@ -11,7 +11,7 @@
 #   tmux new -d -s obj2_followup "bash Scripts/run_followup.sh 2>&1 | tee -a results/obj2/logs/followup.log"
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 INST=data/obj2/locagent/instances_fold1_rest
 OUT=results/obj2/locagent/fold1_rest
 

@@ -80,10 +80,10 @@ from Scripts.run_expts_ph1 import PAPER_PAIRS  # noqa: E402
 SCENARIO = "CP-transfer"
 FAISS_TOP_K = 300
 
-OUT_DIR = "/home/cs21d002_eashaan/PhD/Objective1/results/blaze_faiss_restricted_sweep"
+OUT_DIR = "/path/to/Objective1/results/blaze_faiss_restricted_sweep"
 DIAG_DIR = os.path.join(OUT_DIR, "diagnostics")
 SUMMARY_CSV = os.path.join(OUT_DIR, "cp_transfer_summary.csv")
-REFERENCE_CSV = "/home/cs21d002_eashaan/PhD/Objective1/results/paper_results_complete_corrected.csv"
+REFERENCE_CSV = "/path/to/Objective1/results/paper_results_complete_corrected.csv"
 os.makedirs(DIAG_DIR, exist_ok=True)
 
 SUMMARY_COLUMNS = [

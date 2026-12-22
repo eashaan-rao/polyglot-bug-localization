@@ -1,5 +1,5 @@
 """
-Statistics for RQ3 and RQ4 (docs/JOURNAL_PLAN.md, paper Section 3.7).
+Statistics for RQ3 and RQ4 (paper Section 3.6).
 
 Input : results/obj2/eval/per_bug.parquet   (Scripts/evaluate.py)
         OBJ2_SMOKE=1 -> results/obj2/eval_smoke/

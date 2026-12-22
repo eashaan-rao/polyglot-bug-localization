@@ -13,7 +13,7 @@
 #   tmux new -s obj2_java "bash Scripts/run_pilot_java.sh 2>&1 | tee results/obj2/logs/pilot_java.log"
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 ES=elastic/elasticsearch
 FAIL=0
 run() {   # run <label> <env...> -- python args ; records peak RSS and failures

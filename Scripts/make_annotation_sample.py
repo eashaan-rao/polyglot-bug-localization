@@ -1,5 +1,5 @@
 """
-Two-person classification agreement check (SANER: rules must be applied
+Two-person classification agreement check (the rules must be applied
 consistently). Samples 50 bugs stratified across the six projects and the
 classes/grains the rules produce, and writes a blank annotation sheet plus a
 "key" (the ruleset's own label, hidden from annotators until reconciliation).

@@ -7,7 +7,7 @@
 #  4. scores, evaluation (appended), statistics
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-PY=third_party/venv_swerank/bin/python; OBJ1=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=third_party/venv_swerank/bin/python; OBJ1=${OBJ1_PY:-python}
 LOG=results/obj2/logs; export HF_HUB_OFFLINE=1
 free_mib() { nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1; }
 wait_free() { while [ "$(free_mib)" -lt "$1" ]; do echo "$(date '+%T') waiting: $(free_mib) MiB free, need $1"; sleep 300; done; }

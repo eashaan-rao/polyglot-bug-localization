@@ -17,10 +17,10 @@ import matplotlib.pyplot as plt
 from rank_bm25 import BM25Okapi
 
 # Configuration
-PROJECTS_METADATA_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/project_metadata.parquet"
-BUG_REPORTS_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/bug_reports_clean.parquet"
-REPO_BASE_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/repos"
-RESULT_PATH = "/home/cs21d002_eashaan/PhD/Objective1/results"
+PROJECTS_METADATA_PATH = "/path/to/Objective1/data/processed/project_metadata.parquet"
+BUG_REPORTS_PATH = "/path/to/Objective1/data/processed/bug_reports_clean.parquet"
+REPO_BASE_PATH = "/path/to/Objective1/data/repos"
+RESULT_PATH = "/path/to/Objective1/results"
 
 LANGUAGE_EXTENSIONS = {
     'c++': ['.ac', '.alpine', '.am', '.arm64', '.armv7', '.arrow', '.asar', '.avro', '.bash', '.bat', '.bazel', '.bin', '.bzl', '.c', '.cc', '.cfg', '.clj', '.cmake', '.conf', '.config', '.cpp', '.cs', '.csproj', '.css', '.dat', '.data', '.def', '.dict', '.expect', '.expected', '.fragment', '.gd', '.gemspec', '.glsl', '.gn', '.gni', '.go', '.grdp', '.gyp', '.gypi', '.h', '.hpp', '.html', '.ico', '.in', '.inc', '.include', '.init', '.install', '.j2', '.java', '.js', '.json', '.json5', '.kt', '.lib', '.limits', '.lock', '.m', '.m4', '.make', '.manifest', '.md', '.mjs', '.mk', '.mm', '.mp4', '.npy', '.out', '.patch', '.pb', '.pbxproj', '.php', '.plist', '.png', '.postinst', '.postinstall', '.preinst', '.prerm', '.props', '.proto', '.ps1', '.py', '.python', '.queries', '.rb', '.reference', '.scm', '.scss', '.sh', '.sigs', '.so', '.sql', '.supp', '.svg', '.targets', '.templates', '.ts', '.txt', '.ubuntu', '.ui', '.vcxproj', '.xib', '.xml', '.yaml', '.yml', '.zst'],

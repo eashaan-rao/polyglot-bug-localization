@@ -35,11 +35,11 @@ import seaborn as sns
 from scipy.stats import wilcoxon
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-RESULTS_CSV  = "/home/cs21d002_eashaan/PhD/Objective1/results/paper_results_complete_corrected.csv"
-METADATA_PKL = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/project_metadata.parquet"
-IMG_DIR      = "/home/cs21d002_eashaan/PhD/Objective1/results/images"
-OUT_CSV            = "/home/cs21d002_eashaan/PhD/Objective1/results/effect_size_summary.csv"
-OUT_STRATIFIED_CSV = "/home/cs21d002_eashaan/PhD/Objective1/results/effect_size_stratified_table.csv"
+RESULTS_CSV  = "/path/to/Objective1/results/paper_results_complete_corrected.csv"
+METADATA_PKL = "/path/to/Objective1/data/processed/project_metadata.parquet"
+IMG_DIR      = "/path/to/Objective1/results/images"
+OUT_CSV            = "/path/to/Objective1/results/effect_size_summary.csv"
+OUT_STRATIFIED_CSV = "/path/to/Objective1/results/effect_size_stratified_table.csv"
 
 os.makedirs(IMG_DIR, exist_ok=True)
 

@@ -11,7 +11,7 @@
 #   tmux new -d -s obj2_retrain "bash Scripts/retrain_pilot_models.sh 2>&1 | tee -a results/obj2/logs/retrain_pilot_models.log"
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 REPO=localstack/localstack; P=localstack_localstack
 S=results/obj2/scores
 BACKUP=results/obj2/scores_archive/localstack_pilot_backup_2026-11-08

@@ -5,7 +5,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 LOG=results/obj2/logs
 while tmux has-session -t swerank_rerank 2>/dev/null; do sleep 60; done
 for F in 1 2; do

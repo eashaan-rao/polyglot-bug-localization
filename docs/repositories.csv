@@ -1,0 +1,14 @@
+repo_name,language,role,clone_url,head_sha_at_clone
+apache/dolphinscheduler,java,study,https://github.com/apache/dolphinscheduler,94b357fa9a65a7938a88de68c066026926840ad5
+elastic/elasticsearch,java,study,https://github.com/elastic/elasticsearch,6ca309983d7b456bb4873969c7b620bca8e1b861
+liquibase/liquibase,java,study,https://github.com/liquibase/liquibase,4c8d9043295efbe849ace38c3444baa632bf4738
+ansible/ansible,python,study,https://github.com/ansible/ansible,83281531216ee64cd054959f2bfe54c6df498443
+apache/airflow,python,study,https://github.com/apache/airflow,600716ffb97be0510773c3689faf4be7a6c8ffbd
+localstack/localstack,python,study,https://github.com/localstack/localstack,ac189fe69f555089fb8ad93ab37df76d0f3581d7
+apache/dubbo,java,rq1_only,https://github.com/apache/dubbo,ae8b2cb2cc3dc5dc89457cc2a23228f47f213a28
+openrefine/openrefine,java,rq1_only,https://github.com/openrefine/openrefine,1b6566a9169ea2fb380f6ce4f1aef592fae4b3ca
+seleniumhq/selenium,java,rq1_only,https://github.com/seleniumhq/selenium,799932514c89a15454636d2ebb15215e2d7b3c3c
+ccxt/ccxt,python,rq1_only,https://github.com/ccxt/ccxt,04359b5119234d5b9350a859bd8822b32d17304e
+langchain-ai/langchain,python,rq1_only,https://github.com/langchain-ai/langchain,582565ec0b00eff06d7aa680e598d8ae64e71918
+odoo/odoo,python,rq1_only,https://github.com/odoo/odoo,0eb460611c77f3972a9cdd497f42292b9c0ef639
+posthog/posthog,python,rq1_only,https://github.com/posthog/posthog,fc361198308ed3172b08c00960c157df18481429

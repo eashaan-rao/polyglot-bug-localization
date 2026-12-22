@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-RESULTS_CSV = "/home/cs21d002_eashaan/PhD/Objective1/results/obj1_experimental_results_corrected.csv"
+RESULTS_CSV = "/path/to/Objective1/results/obj1_experimental_results_corrected.csv"
 TOST_MARGIN_MRR = 0.05  # smallest mean CPL gain treated as practically meaningful
 
 METRICS = ["MRR", "MAP", "top-1", "top-5", "top-10"]

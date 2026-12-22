@@ -1,6 +1,6 @@
 # Objective 2 statistics (full)
 
-Input: `/home/cs21d002_eashaan/PhD/Objective2/results/obj2/eval/per_bug.parquet`; bugs (seed-averaged rows): 23454
+Input: `/home/user/PhD/Objective2/results/obj2/eval/per_bug.parquet`; bugs (seed-averaged rows): 23454
 
 ## RQ3 — class effect (Poly-fix minus Mono-fix), pooled model, primary condition
 

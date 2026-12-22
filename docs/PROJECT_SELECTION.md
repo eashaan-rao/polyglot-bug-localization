@@ -56,8 +56,7 @@ technique rather than about a fallback.
 
 C++, Go, JavaScript. Excluded by the Java-or-Python primary-language criterion
 above. The exclusion is a scoping decision; the reason is recorded here so it is
-not read as an unexplained omission (a SANER reviewer asked whether the earlier
-C++ exclusion was technical or by design).
+not read as an unexplained omission.
 
 ## Not random sampling
 

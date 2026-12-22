@@ -11,11 +11,11 @@ import torch
 import matplotlib.pyplot as plt
 
 # Configuration
-PROJECTS_METADATA_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/project_metadata.parquet"
-BUG_REPORTS_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/bug_reports_clean.parquet"
-REPO_BASE_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/repos"
-DATABASE_DIR = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/embedding_dbs"
-RESULT_PATH = "/home/cs21d002_eashaan/PhD/Objective1/results"
+PROJECTS_METADATA_PATH = "/path/to/Objective1/data/processed/project_metadata.parquet"
+BUG_REPORTS_PATH = "/path/to/Objective1/data/processed/bug_reports_clean.parquet"
+REPO_BASE_PATH = "/path/to/Objective1/data/repos"
+DATABASE_DIR = "/path/to/Objective1/data/processed/embedding_dbs"
+RESULT_PATH = "/path/to/Objective1/results"
 MODEL_NAME = "BAAI/bge-code-v1" # long-context model
 
 LANGUAGE_EXTENSIONS = {

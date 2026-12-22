@@ -5,7 +5,7 @@
 # + 20 GiB) / total: our process gets ~20 GiB (14.2 weights + KV cache).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-PY=third_party/venv_swerank/bin/python; OBJ1=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=third_party/venv_swerank/bin/python; OBJ1=${OBJ1_PY:-python}
 LOG=results/obj2/logs; export HF_HUB_OFFLINE=1
 share() { read F T < <(nvidia-smi --query-gpu=memory.free,memory.total --format=csv,noheader,nounits | head -1 | tr -d ','); python3 -c "print(round(min(0.95, ($T - $F + 20480) / $T), 2))"; }
 wait_free() { while [ "$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)" -lt 22528 ]; do echo "$(date '+%T') waiting for 22 GiB free"; sleep 300; done; }

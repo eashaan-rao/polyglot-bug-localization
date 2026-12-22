@@ -84,3 +84,10 @@ data/obj2/swerank/retrieval_cap10/
 data/repos_extra/
 data/obj2/swerank/retrieval_nonpy_top/
 data/obj2/swerank/rerank_nonpy_top/
+
+# replication package archives (Scripts/make_artifact.py)
+zenodo_upload/
+/polyglot_bl_code_artifact.zip
+/polyglot_bl_data_artifact.zip
+/SHA256SUMS
+zenodo/*.zip

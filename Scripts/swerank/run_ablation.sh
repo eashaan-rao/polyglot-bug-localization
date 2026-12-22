@@ -2,7 +2,7 @@
 # Isolating ablation for SweRank's extended corpus (second review), retriever only.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-PY=third_party/venv_swerank/bin/python; OBJ1=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=third_party/venv_swerank/bin/python; OBJ1=${OBJ1_PY:-python}
 LOG=results/obj2/logs; export HF_HUB_OFFLINE=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True SWERANK_EMBED_BATCH=16
 wait_free() { while [ "$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)" -lt 6144 ]; do sleep 300; done; }
 run() { # variant add maxchunks tech

@@ -134,14 +134,14 @@ PAPER_PAIRS.update([                                         # Group C — 19 pa
 ])
 
 # Define paths for output
-REPO_BASE_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/repos"
-BUG_METADATA_DIR = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/embedding_dbs"
-BLOB_DB_DIR = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/embedding_dbs"
-RESULT_PATH = "/home/cs21d002_eashaan/PhD/Objective1/results"
+REPO_BASE_PATH = "/path/to/Objective1/data/repos"
+BUG_METADATA_DIR = "/path/to/Objective1/data/processed/embedding_dbs"
+BLOB_DB_DIR = "/path/to/Objective1/data/processed/embedding_dbs"
+RESULT_PATH = "/path/to/Objective1/results"
 RESULTS_FILE = os.path.join(RESULT_PATH, 'obj1_experimental_results.csv')
-PROJECTS_METADATA_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/project_metadata.parquet"
-BUG_REPORTS_PATH = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/bug_reports_clean.parquet"
-BLOB_CACHE_DIR = "/home/cs21d002_eashaan/PhD/Objective1/data/processed/tranp_cnn_cache"
+PROJECTS_METADATA_PATH = "/path/to/Objective1/data/processed/project_metadata.parquet"
+BUG_REPORTS_PATH = "/path/to/Objective1/data/processed/bug_reports_clean.parquet"
+BLOB_CACHE_DIR = "/path/to/Objective1/data/processed/tranp_cnn_cache"
 
 
 # Helper Functions

@@ -1,7 +1,7 @@
 """
 Step 3 — within-project runs: BM25, BLAZE, FLIM on the six projects.
 
-Design (docs/JOURNAL_PLAN.md):
+Design:
   * chronological split per project (Scripts/bugs.py: train / val / test,
     purged), fold 1 = newest 20 % test, fold 2 = rolling origin
   * every technique scores every file of universe T of each test bug's

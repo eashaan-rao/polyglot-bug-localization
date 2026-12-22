@@ -44,8 +44,7 @@ Keep a bug only if its fix touches ≥ 1 file in the **project's primary languag
 always has a parseable localization target. → **3594 / 4995 kept (72 %)**;
 `Other-fix` becomes empty by construction.
 
-The rules carry the headline number. Every SANER objection about definitions
-traces to rules being implicit. Two people apply the frozen rules to a 50-bug
+The rules carry the headline number, so they are written down explicitly. Two people apply the frozen rules to a 50-bug
 sample independently; disagreements are resolved by **amending a rule**, not by
 adjudicating the case.
 

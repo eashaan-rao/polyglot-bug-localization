@@ -2,7 +2,7 @@
 # Extended-corpus SweRank retriever (tmux swerank_all): both folds, scores, evaluation.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-PY=third_party/venv_swerank/bin/python; OBJ1=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=third_party/venv_swerank/bin/python; OBJ1=${OBJ1_PY:-python}
 LOG=results/obj2/logs; export HF_HUB_OFFLINE=1
 until grep -q "done" $LOG/list_candidates_fold2.log 2>/dev/null; do sleep 30; done
 # shared GPU: start (and restart after an out-of-memory exit) only with >= 4 GiB free;

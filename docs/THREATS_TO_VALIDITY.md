@@ -1,7 +1,6 @@
 # Threats to validity
 
 Drafted early (per the brief). Each threat has a pre-defined mitigation.
-Updated 2026-10-17 for the journal design (docs/JOURNAL_PLAN.md v2).
 
 ## Construct validity
 

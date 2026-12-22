@@ -10,14 +10,14 @@
 # free memory on the shared L40 (OBJ2_GPU_MIN_FREE_GIB_BLAZE=30, _FLIM=12,
 # LOCAGENT_MIN_FREE_GIB=24).
 #
-# Gates checked afterwards (docs/JOURNAL_PLAN.md):
+# Gates checked afterwards:
 #   G-a every run finishes, manifests written      G-b best epoch < cap / loss flattens
 #   G-c LR selection on validation MAP recorded (lr_selection_*.json) for BLAZE and FLIM
 #   G-d LocAgent: indexes built, >90 % instances with output, throughput measured
 #   G-e evaluate.py + obj2_stats.py run end to end; scores above the random baseline
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 PROJECT="${PILOT_PROJECT:-localstack/localstack}"
 SEED="${PILOT_SEED:-13}"
 mkdir -p results/obj2/logs

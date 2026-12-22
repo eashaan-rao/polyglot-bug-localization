@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this replication package, please cite the paper and the archived package."
+title: "Replication package: Mono-fix or Poly-fix? An Empirical Study of Bug Localization Beyond Single-Language Benchmarks"
+type: software
+license: MIT
+repository-code: "https://github.com/eashaan-rao/polyglot-bug-localization"
+doi: 10.5281/zenodo.25469010
+authors:
+  - family-names: Rao
+    given-names: A Eashaan
+    orcid: "https://orcid.org/0000-0001-8499-7538"
+    affiliation: Indian Institute of Technology Tirupati
+  - family-names: Chimalakonda
+    given-names: Sridhar
+    orcid: "https://orcid.org/0000-0003-0818-8178"
+    affiliation: Indian Institute of Technology Tirupati
+keywords:
+  - bug localization
+  - multi-language software
+  - empirical study
+  - information retrieval
+  - replication package

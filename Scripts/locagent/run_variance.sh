@@ -8,7 +8,7 @@
 #   bash Scripts/locagent/run_variance.sh [N=100] [REPEATS=2]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 N="${1:-100}"; REPEATS="${2:-2}"
 INST=data/obj2/locagent/instances_variance
 $PY -W ignore Scripts/locagent/export_instances.py --folds 1 --subset "$N" --out "$INST"

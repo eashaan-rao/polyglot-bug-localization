@@ -1,5 +1,5 @@
 #!/bin/bash
-# Full run (method frozen 2026-11-03; docs/JOURNAL_PLAN.md D1-D16).
+# Full run (method frozen 2026-11-03).
 # Resumable and ordered so that partial progress is already usable: fold 1
 # first, then fold 2, then extra seeds, then the LocAgent variance repeats.
 # Every step skips runs whose score file exists; GPU steps wait for free
@@ -12,7 +12,7 @@
 #   elasticsearch fold 1: BM25, FLIM, BLAZE, BLAZE_ALL (seed 13)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-PY=/home/cs21d002_eashaan/PhD/Objective1/obj1/bin/python
+PY=${PY:-python}
 PYLOC=third_party/venv_locagent/bin/python
 ALL=elastic/elasticsearch,liquibase/liquibase,apache/dolphinscheduler,ansible/ansible,apache/airflow,localstack/localstack
 SEED_PROJECTS="${SEED_PROJECTS:-localstack/localstack,apache/dolphinscheduler,liquibase/liquibase}"
